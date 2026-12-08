@@ -19,9 +19,8 @@
 
 ## 1. Instructor and Research Lab
 
-- **Instructor:** Prof. Seungyeon Kim
-- **Office:** Room 311, Science Building 2
-- **Office Hours:** Monday to Friday, 14:00-17:00
+- **Instructor:** Prof. Seungyeon Kim (김승연)
+- **Office Hours:** Monday to Friday, 14:00 ~ 17:00, in the professor's office, Room 311, Science Building 2.
 
 ---
 
@@ -29,12 +28,14 @@
 
 ## 2. Schedule and Class Format
 
-- **Credits (Hours):** 3 (3)
+- **Course Description:** A course for students interested in network software and hardware that studies the architecture of TCP/IP in detail.
+- **Course Type:** Major Required
+- **Department:** Department of Computer Science and Software Engineering
 - **Intended For:** Third-year students
+- **Credits:** 3 (3 hours per week)
 - **Class Times:** Monday periods 6-7, Tuesday period 4
-- **Classrooms:** Science Building 2, Room 310 (Mon) and Room 324 (Tue)
-- **Class Format:** Lectures based on the textbook, questions and answers on the lecture content, and student presentations. Classes are held in person.
-- **Attendance:** Attendance is checked (the course is not exempt from attendance checks).
+- **Classroom:** Science Building 2, Room 310 (Mon) and Room 324 (Tue)
+- **Class Format:** In-person classes consisting of lectures based on the textbook, questions and answers on the lecture content, and student presentations.
 
 ---
 
@@ -44,13 +45,17 @@
 
 | Item | Weight |
 |:-----|-----:|
-| Quizzes | 0% |
 | Midterm Exam | 40% |
 | Final Exam | 50% |
 | Participation | 10% |
 
-- The midterm and final exams are in-person written exams, and a term project related to the lectures may be carried out when needed.
-- Grades are disclosed.
+- **Grading:** Assessment scores are disclosed.
+- **Assignments:** A term project related to the lectures is carried out when needed. The code of the term project, a Simple HTTP Server, is in the [`Coursework` index](Coursework/README.md).
+- **Participation:** Assessed by attendance, and student presentations receive separate presentation points.
+- **Midterm Exam:** Held in week 8 as an in-person written exam, together with section 00.
+- **Midterm Exam Scope:** from the `Chap-01~02` deck through the `Chap-05` deck, that is, Chapters 1, 2, 10, 12, 18, and 20-22.
+- **Final Exam:** Held in week 15 in the same format as the midterm exam.
+- **Final Exam Scope:** from the `Chap-06` deck through the `Chap-15` deck, that is, Chapters 6-9, 11, 13, 16, and 19.
 
 ---
 
@@ -58,8 +63,7 @@
 
 ## 4. Course Policies
 
-- Credits obtained through plagiarized assignments, reuse of assignments from other courses, or cheating on exams are revoked even after they have been granted, and disciplinary action (reprimand, suspension, expulsion, or dismissal) may follow depending on the case.
-- Before submitting an assignment, students must check it for plagiarism with the plagiarism detection system (SafeAssign on Blackboard).
+- **Attendance:** Attendance is checked.
 
 ---
 
@@ -96,5 +100,4 @@
 |:-----|:-----|
 | Textbook | B. A. Forouzan, *TCP/IP Protocol Suite*, 4th ed. New York, NY, USA: McGraw-Hill, 2010. |
 | Main Reference | J. F. Kurose and K. W. Ross, *Computer Networking: A Top-Down Approach*, 7th ed. Hoboken, NJ, USA: Pearson, 2017. |
-| Lecture Slides | Chapter slides and annotated copies provided by the instructor |
-| Student Presentations | Student presentation materials for the midterm and final exam ranges |
+| Lecture Slides | Chapter slides and annotated copies provided by the instructor, and student presentation materials |
