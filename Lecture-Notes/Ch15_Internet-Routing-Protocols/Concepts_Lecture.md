@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 11
 
@@ -65,6 +65,7 @@
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -145,6 +146,8 @@ RIP implements the distance-vector routing of Chapter 14 directly, with the foll
 3. The metric is very simple. Distance is defined as the number of links (networks) that must be passed to reach the destination, which is why the RIP metric is called the **hop count**. The hop count to a network directly attached to a router is 1.
 4. Infinity is defined as 16, so no route in an autonomous system using RIP can have more than 15 hops.
 5. The next-node column holds the address of the router to which a packet must be sent to reach its destination.
+
+> **Note:** **Where RIP is used.** RIP version 1 was declared a Historic document in March 1996. RFC 1923 gives as the primary reason that its messages carry no masks, so it cannot handle variable-length subnets or supernets [1]. Version 2 (Section 2.6), which carries masks, became a standard in November 1998 as RFC 2453. That document grants that OSPF and IS-IS are superior to RIP but names as an advantage the small overhead of RIP in bandwidth, configuration, and management in a small network. As limitations it lists a longest path of 15 hops and fixed metrics, and it states that RIP is intended as an intra-AS protocol for networks of moderate size [2]. An autonomous system with paths longer than 15 hops uses a link-state protocol such as OSPF (Section 3).
 
 ### 2.2 An Example RIP Domain
 
@@ -1105,3 +1108,12 @@ Research continues to broaden the SDN concept. **Network functions virtualizatio
    Its own AS, AS2, is in the path list, so the router regards it as a loop and discards that network-path pair. If 201.2.3.0/24 actually exists in another AS, that network eventually enters the routing table as a separate entry. Forwarding follows longest prefix matching, so for addresses in 201.2.3.0/24 the /24 entry, longer than /22, matches first and the packets are sent to that AS.
 
    </details>
+
+---
+
+<br>
+
+## References
+
+1. J. Halpern and S. Bradner, "RIPv1 Applicability Statement for Historic Status," RFC 1923, Mar. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1923
+2. G. Malkin, "RIP Version 2," RFC 2453, Nov. 1998. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2453
