@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-18
+> **최종 수정일:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 6
 
@@ -55,6 +55,7 @@
 - [개념 적용](#개념-적용)
 - [요약](#요약)
 - [점검 문제](#점검-문제)
+- [참고 문헌](#참고-문헌)
 
 ---
 
@@ -214,6 +215,8 @@ graph TD
 <br>
 
 ## 3. 클래스 기반 주소에서의 포워딩
+
+> **참고:** **클래스 기반 포워딩이 쓰인 시기.** 이 절의 클래스별 표는 주소의 앞 비트로 마스크를 알 수 있던 때의 방식이다. 1993년에 CIDR(12장 5절)이 도입된 뒤로는 주소의 앞 비트로 네트워크 마스크를 추론할 수 없으므로, 라우터는 경로마다 접두사 길이를 함께 저장하고 최장 일치로 포워딩한다 [1]. 이 방식은 4절에서 다룬다.
 
 ### 3.1 서브넷팅이 없을 때의 포워딩
 
@@ -924,3 +927,11 @@ flowchart LR
    모든 등급이 활성이면 가중치 합이 5이므로 등급 1은 1/5 × 10 = 2 Mbps, 등급 2와 3은 각각 2/5 × 10 = 4 Mbps를 받는다. 등급 1에 패킷이 없으면 WFQ는 작업 보존형이고 합은 등급 2와 3에 대해서만 취하여 4이므로, 각각 2/4 × 10 = 5 Mbps를 받는다.
 
    </details>
+
+---
+
+<br>
+
+## 참고 문헌
+
+1. V. Fuller and T. Li, "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan," RFC 4632, Aug. 2006. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4632

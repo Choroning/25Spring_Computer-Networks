@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 5, 18
 
@@ -333,6 +333,8 @@ To determine the subnets of any interconnected system, Kurose gives a simple rec
 ## 4. Classful Addressing
 
 IPv4 addressing at first used the concept of classes; this architecture is called classful addressing. In the mid-1990s a new architecture, classless addressing, was introduced, and it is the one in use today (Section 5). Classful addressing is still worth studying, both because its vocabulary (netid, hostid, default mask, subnetting) survives in classless addressing and because it explains why the change was necessary.
+
+> **Note:** **CIDR, the replacement for classful addressing.** Classless addressing was specified in September 1993 by RFC 1519 under the name Classless Inter-Domain Routing (CIDR), and its introduction followed through the mid-1990s. The document gives three motivating problems: exhaustion of the class B address space, growth of routing tables beyond what routers could manage, and eventual exhaustion of the 32-bit address space [1]. In August 2006, RFC 4632 replaced RFC 1519; it records that the Internet community deprecated the class A/B/C assignment system in favor of classless prefixes [2]. The classes and default masks of this section are therefore not used as rules for assigning or forwarding addresses; the prefix length of Section 5 plays that role.
 
 > **Definition:** **Classful addressing** is the original IPv4 addressing architecture in which the address space is divided into five fixed classes, A to E, and the class of an address determines the length of its network part.
 
@@ -944,7 +946,7 @@ In classful addressing some addresses were reserved for special purposes, and cl
 
 > **Definition:** A **private address** is an address from a block reserved for private networks, which can be used freely inside a network but is not recognized globally and is never routed in the public Internet.
 
-**Private addresses.** Several blocks are assigned for private use. They are used either in isolation or together with network address translation (Section 9). RFC 1918 reserves the three blocks of Table 19 [1]. The block 192.168.0.0/16 is often used in home networks, and Kurose's home-network example in Section 9.4 uses 10.0.0.0/24.
+**Private addresses.** Several blocks are assigned for private use. They are used either in isolation or together with network address translation (Section 9). RFC 1918 reserves the three blocks of Table 19 [3]. The block 192.168.0.0/16 is often used in home networks, and Kurose's home-network example in Section 9.4 uses 10.0.0.0/24.
 
 | Block | Range | Number of addresses |
 |:--|:--|:--|
@@ -954,7 +956,7 @@ In classful addressing some addresses were reserved for special purposes, and cl
 
 *Table 19. Blocks reserved for private networks*
 
-> **Note:** Forouzan's table of private addresses also lists 169.254.0.0/16. This block is the IPv4 link-local block: a host can configure an address in it by itself, and such an address is valid only for communication with devices on the same link [2].
+> **Note:** Forouzan's table of private addresses also lists 169.254.0.0/16. This block is the IPv4 link-local block: a host can configure an address in it by itself, and such an address is valid only for communication with devices on the same link [4].
 
 **Multicast addresses.** The block 224.0.0.0/4, formerly class D, is reserved for multicast communication (Chapter 16).
 
@@ -989,7 +991,7 @@ Within a block such as 221.45.71.0/24, keeping the prefix and setting the 8 suff
 
 ### 7.3 Quick Reference for Prefix Lengths
 
-The table below lists, for common prefix lengths, the mask, the number of addresses, and the number of addresses left for hosts when the network address and the directed broadcast address are reserved. For a /31 block, which has only two addresses, RFC 3021 allows both to be used on a point-to-point link, where no broadcast address is needed [3]. A /32 block is a single address.
+The table below lists, for common prefix lengths, the mask, the number of addresses, and the number of addresses left for hosts when the network address and the directed broadcast address are reserved. For a /31 block, which has only two addresses, RFC 3021 allows both to be used on a point-to-point link, where no broadcast address is needed [5]. A /32 block is a single address.
 
 | Prefix | Mask | Addresses | Usable host addresses |
 |:--|:--|:--|:--|
@@ -1068,7 +1070,7 @@ sequenceDiagram
 
 > **Definition:** The **lease time** is the period for which an address allocated by DHCP is valid; the client must renew the lease or stop using the address when it expires.
 
-Servers commonly set the lease time to several hours or days. The request in step 3 is also broadcast, even though the client knows the server it chose. Several servers may have made offers, and the broadcast request carries the identifier of the selected server, so the servers that were not selected learn that the client declined their offers and can release the addresses they offered [4]. The broadcast request is therefore what lets DHCP work correctly when two or more DHCP servers are present.
+Servers commonly set the lease time to several hours or days. The request in step 3 is also broadcast, even though the client knows the server it chose. Several servers may have made offers, and the broadcast request carries the identifier of the selected server, so the servers that were not selected learn that the client declined their offers and can release the addresses they offered [6]. The broadcast request is therefore what lets DHCP work correctly when two or more DHCP servers are present.
 
 > **Note:** Forouzan notes that a server may answer with either a broadcast or a unicast message. A unicast reply is possible because the server knows the client's physical address from its request and need not use ARP, but some systems do not allow ARP to be bypassed and therefore use broadcast. Kurose's figure shows the broadcast case.
 
@@ -1151,7 +1153,7 @@ DHCP runs over UDP, which provides no error control, so DHCP provides its own in
 
 *Table 23. Fields of a DHCP packet*
 
-The field names in the second column are those of the DHCP specification [4], and the meanings of the hop count and number of seconds follow it; Forouzan describes the hop count as the maximum number of hops the packet can travel and the number of seconds as the time since the client started to boot. The flag exists because a client without an address may discard a unicast datagram addressed to the address it is being assigned; setting the bit asks the server to broadcast. The options field begins with a number called the magic cookie, written like an IP address as 99.130.83.99, and continues with options in tag-length-value form, such as tag 1 (subnet mask), tag 3 (default router), and tag 6 (DNS server). Tag 53 carries the DHCP message type: 1 DHCPDISCOVER, 2 DHCPOFFER, 3 DHCPREQUEST, 4 DHCPDECLINE, 5 DHCPACK, 6 DHCPNAK, 7 DHCPRELEASE, and 8 DHCPINFORM.
+The field names in the second column are those of the DHCP specification [6], and the meanings of the hop count and number of seconds follow it; Forouzan describes the hop count as the maximum number of hops the packet can travel and the number of seconds as the time since the client started to boot. The flag exists because a client without an address may discard a unicast datagram addressed to the address it is being assigned; setting the bit asks the server to broadcast. The options field begins with a number called the magic cookie, written like an IP address as 99.130.83.99, and continues with options in tag-length-value form, such as tag 1 (subnet mask), tag 3 (default router), and tag 6 (DNS server). Tag 53 carries the DHCP message type: 1 DHCPDISCOVER, 2 DHCPOFFER, 3 DHCPREQUEST, 4 DHCPDECLINE, 5 DHCPACK, 6 DHCPNAK, 7 DHCPRELEASE, and 8 DHCPINFORM.
 
 ### 8.7 Static and Dynamic Allocation
 
@@ -1189,7 +1191,7 @@ stateDiagram-v2
 - **RENEWING.** If a DHCPACK arrives, the client resets its timer and returns to BOUND. If no DHCPACK arrives by the time 87.5 percent of the lease has passed, it moves to REBINDING.
 - **REBINDING.** If a DHCPACK arrives, the client returns to BOUND. If a DHCPNAK arrives or the lease expires, it returns to INIT and tries to obtain another address.
 
-The client therefore uses three timers: the renewal timer (T1), the rebinding timer (T2), and the expiration timer. If the server does not specify them, the defaults are 50 percent, 87.5 percent, and 100 percent of the lease time. The DHCP specification fixes these defaults as T1 = 0.5 × lease and T2 = 0.875 × lease, and it specifies that in RENEWING the client sends its request by unicast to the server that granted the lease, while in REBINDING it broadcasts the request so that any server can answer [4]. A client that no longer needs its address may also release it early with a DHCPRELEASE message, so that the server can assign the address to another client.
+The client therefore uses three timers: the renewal timer (T1), the rebinding timer (T2), and the expiration timer. If the server does not specify them, the defaults are 50 percent, 87.5 percent, and 100 percent of the lease time. The DHCP specification fixes these defaults as T1 = 0.5 × lease and T2 = 0.875 × lease, and it specifies that in RENEWING the client sends its request by unicast to the server that granted the lease, while in REBINDING it broadcasts the request so that any server can answer [6]. A client that no longer needs its address may also release it early with a DHCPRELEASE message, so that the server can assign the address to another client.
 
 | Time in an 8-hour lease | Event | Client action |
 |:--|:--|:--|
@@ -1204,7 +1206,7 @@ The client therefore uses three timers: the renewal timer (T1), the rebinding ti
 
 DHCP has one significant shortcoming for mobility. A node obtains a new address from DHCP each time it connects to a new subnet, so a TCP connection to a remote application cannot be maintained while a mobile node moves between subnets. Chapter 25 describes mobile IP, which lets a mobile node keep a permanent address as it moves.
 
-DHCP also offers little protection. The DHCP specification itself states that unauthorized DHCP servers may easily be set up and that a malicious client could claim all available resources for itself [4]. Two attacks follow.
+DHCP also offers little protection. The DHCP specification itself states that unauthorized DHCP servers may easily be set up and that a malicious client could claim all available resources for itself [6]. Two attacks follow.
 
 - **Rogue server.** A server set up by an attacker can answer discover messages and give clients false configuration information, such as incorrect or duplicate addresses or the address of a spoofed router, for example its own address as the default router, so that their traffic passes through the attacker.
 - **Exhaustion of the pool.** A malicious client that keeps requesting addresses can take every address in the server's pool, so that legitimate clients can no longer obtain an address.
@@ -1323,7 +1325,7 @@ The port number field is 16 bits long, so a single WAN-side address can support 
 
 NAT has been widely deployed, but it has detractors.
 
-- **Ports are meant to address processes, not hosts.** Using port numbers to identify hosts causes problems for servers in the home network: a server process waits for requests at a well-known port, and a peer in a P2P application must accept incoming connections, but a NAT router has no table entry for a connection that starts outside. Kurose names two technical solutions: NAT traversal tools such as STUN [5], and Universal Plug and Play (UPnP), a protocol that lets a host discover and configure a nearby NAT. An administrator can also configure the NAT router statically so that sessions arriving at a given well-known port are always directed to a given node in the private network [6]; with such a static mapping, called port forwarding, a server inside the private network becomes reachable from outside.
+- **Ports are meant to address processes, not hosts.** Using port numbers to identify hosts causes problems for servers in the home network: a server process waits for requests at a well-known port, and a peer in a P2P application must accept incoming connections, but a NAT router has no table entry for a connection that starts outside. Kurose names two technical solutions: NAT traversal tools such as STUN [7], and Universal Plug and Play (UPnP), a protocol that lets a host discover and configure a nearby NAT. An administrator can also configure the NAT router statically so that sessions arriving at a given well-known port are always directed to a given node in the private network [8]; with such a static mapping, called port forwarding, a server inside the private network becomes reachable from outside.
 - **Routers should be layer 3 devices.** Architectural purists argue that routers are meant to process packets only up to the network layer, and that hosts should talk to each other directly, without intervening nodes that modify IP addresses, let alone port numbers.
 
 Mobility exposes the same issue. Suppose host A behind one NAT router sends a message to host B through a messaging server, and A then moves to a network behind another NAT router, where it appears as A'. The server's earlier entry points to A's old mapping, so it cannot reply to A' until A' opens a new connection from inside and a new mapping is created.
@@ -1465,9 +1467,11 @@ Classless addressing, private addresses, and NAT extend the life of the 32-bit I
 
 ## References
 
-1. Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot, and E. Lear, "Address Allocation for Private Internets," RFC 1918, Feb. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1918
-2. S. Cheshire, B. Aboba, and E. Guttman, "Dynamic Configuration of IPv4 Link-Local Addresses," RFC 3927, May 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3927
-3. A. Retana, R. White, V. Fuller, and D. McPherson, "Using 31-Bit Prefixes on IPv4 Point-to-Point Links," RFC 3021, Dec. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3021
-4. R. Droms, "Dynamic Host Configuration Protocol," RFC 2131, Mar. 1997. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2131
-5. J. Rosenberg, R. Mahy, P. Matthews, and D. Wing, "Session Traversal Utilities for NAT (STUN)," RFC 5389, Oct. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5389
-6. P. Srisuresh and K. Egevang, "Traditional IP Network Address Translator (Traditional NAT)," RFC 3022, Jan. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3022
+1. V. Fuller, T. Li, J. Yu, and K. Varadhan, "Classless Inter-Domain Routing (CIDR): an Address Assignment and Aggregation Strategy," RFC 1519, Sep. 1993. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1519
+2. V. Fuller and T. Li, "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan," RFC 4632, Aug. 2006. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4632
+3. Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot, and E. Lear, "Address Allocation for Private Internets," RFC 1918, Feb. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1918
+4. S. Cheshire, B. Aboba, and E. Guttman, "Dynamic Configuration of IPv4 Link-Local Addresses," RFC 3927, May 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3927
+5. A. Retana, R. White, V. Fuller, and D. McPherson, "Using 31-Bit Prefixes on IPv4 Point-to-Point Links," RFC 3021, Dec. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3021
+6. R. Droms, "Dynamic Host Configuration Protocol," RFC 2131, Mar. 1997. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2131
+7. J. Rosenberg, R. Mahy, P. Matthews, and D. Wing, "Session Traversal Utilities for NAT (STUN)," RFC 5389, Oct. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5389
+8. P. Srisuresh and K. Egevang, "Traditional IP Network Address Translator (Traditional NAT)," RFC 3022, Jan. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3022

@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 6
 
@@ -55,6 +55,7 @@
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -214,6 +215,8 @@ graph TD
 <br>
 
 ## 3. Forwarding with Classful Addressing
+
+> **Note:** **The period of classful forwarding.** The per-class tables of this section belong to the period in which the leading bits of an address revealed its mask. Since CIDR was introduced in 1993 (Section 5 of Chapter 12), the network mask cannot be inferred from the leading bits of an address, so a router stores a prefix length with every route and forwards on a longest-match basis [1]. Section 4 covers this method.
 
 ### 3.1 Forwarding without Subnetting
 
@@ -924,3 +927,11 @@ flowchart LR
    With all classes active, the sum of the weights is 5, so class 1 gets 1/5 × 10 = 2 Mbps and classes 2 and 3 get 2/5 × 10 = 4 Mbps each. When class 1 has no packets, WFQ is work-conserving and the sum is taken over classes 2 and 3 only, which is 4, so each gets 2/4 × 10 = 5 Mbps.
 
    </details>
+
+---
+
+<br>
+
+## References
+
+1. V. Fuller and T. Li, "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan," RFC 4632, Aug. 2006. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4632

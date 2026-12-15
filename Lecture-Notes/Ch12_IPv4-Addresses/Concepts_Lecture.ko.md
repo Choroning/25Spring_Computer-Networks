@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-18
+> **최종 수정일:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 5, 18
 
@@ -333,6 +333,8 @@ Kurose는 임의의 연결된 시스템에서 서브넷을 찾는 간단한 방�
 ## 4. 클래스 기반 주소 지정
 
 IPv4 주소 지정은 처음에 클래스라는 개념을 썼으며, 이 구조를 클래스 기반 주소 지정이라고 한다. 1990년대 중반에 새 구조인 클래스 없는 주소 지정이 도입되었고, 오늘날 쓰이는 것은 이것이다(5절). 그래도 클래스 기반 주소 지정을 배울 가치가 있다. 그 용어(netid, hostid, 기본 마스크, 서브넷팅)가 클래스 없는 주소 지정에도 남아 있고, 왜 바꾸어야 했는지를 설명해 주기 때문이다.
+
+> **참고:** **클래스 기반 주소 지정을 대체한 CIDR.** 클래스 없는 주소 지정은 1993년 9월 RFC 1519가 CIDR(Classless Inter-Domain Routing)이라는 이름으로 규정했고, 그 뒤 1990년대 중반에 걸쳐 도입되었다. 이 문서가 든 동기는 클래스 B 주소 공간의 고갈, 라우터가 감당하기 어려운 라우팅 테이블의 성장, 32비트 주소 공간의 궁극적인 고갈의 세 가지이다 [1]. 2006년 8월에는 RFC 4632가 RFC 1519를 대체했으며, 이 문서는 인터넷 공동체가 클래스 A, B, C 할당 체계를 폐기하고 클래스 없는 접두사를 쓰기로 했다고 적는다 [2]. 따라서 이 절의 클래스와 기본 마스크는 주소를 할당하거나 포워딩하는 규칙으로 쓰이지 않고, 5절의 접두사 길이가 그 역할을 한다.
 
 > **용어 정의:** **클래스 기반 주소 지정(classful addressing)** 은 주소 공간을 A부터 E까지 고정된 다섯 클래스로 나누고, 주소의 클래스가 네트워크 부분의 길이를 정하는 IPv4의 원래 주소 구조이다.
 
@@ -944,7 +946,7 @@ graph LR
 
 > **용어 정의:** **사설 주소(private address)** 는 사설 네트워크용으로 예약된 블록의 주소로, 네트워크 안에서는 자유롭게 쓸 수 있지만 전역적으로 인식되지 않으며 공용 인터넷에서 결코 라우팅되지 않는다.
 
-**사설 주소.** 여러 블록이 사설용으로 배정되어 있다. 이들은 단독으로 쓰이거나 네트워크 주소 변환(9절)과 함께 쓰인다. RFC 1918은 표 19의 세 블록을 예약한다 [1]. 블록 192.168.0.0/16은 가정 네트워크에서 흔히 쓰이며, 9.4절에 나오는 Kurose의 가정 네트워크 예는 10.0.0.0/24를 쓴다.
+**사설 주소.** 여러 블록이 사설용으로 배정되어 있다. 이들은 단독으로 쓰이거나 네트워크 주소 변환(9절)과 함께 쓰인다. RFC 1918은 표 19의 세 블록을 예약한다 [3]. 블록 192.168.0.0/16은 가정 네트워크에서 흔히 쓰이며, 9.4절에 나오는 Kurose의 가정 네트워크 예는 10.0.0.0/24를 쓴다.
 
 | 블록 | 범위 | 주소 개수 |
 |:--|:--|:--|
@@ -954,7 +956,7 @@ graph LR
 
 *표 19. 사설 네트워크용으로 예약된 블록*
 
-> **참고:** Forouzan의 사설 주소 표에는 169.254.0.0/16도 있다. 이 블록은 IPv4 링크 로컬 블록이다. 호스트는 이 블록의 주소를 스스로 설정할 수 있으며, 그 주소는 같은 링크에 있는 장치와 통신하는 데만 유효하다 [2].
+> **참고:** Forouzan의 사설 주소 표에는 169.254.0.0/16도 있다. 이 블록은 IPv4 링크 로컬 블록이다. 호스트는 이 블록의 주소를 스스로 설정할 수 있으며, 그 주소는 같은 링크에 있는 장치와 통신하는 데만 유효하다 [4].
 
 **멀티캐스트 주소.** 예전의 클래스 D인 블록 224.0.0.0/4는 멀티캐스트 통신용으로 예약되어 있다(16장).
 
@@ -989,7 +991,7 @@ graph LR
 
 ### 7.3 접두사 길이 빠른 참조
 
-아래 표는 흔히 쓰는 접두사 길이마다 마스크, 주소 개수, 그리고 네트워크 주소와 직접 브로드캐스트 주소를 남겨 둘 때 호스트에 줄 수 있는 주소 개수를 나열한다. 주소가 둘뿐인 /31 블록은 브로드캐스트 주소가 필요 없는 점대점 링크에서 두 주소를 모두 쓸 수 있도록 RFC 3021이 허용한다 [3]. /32 블록은 주소 하나이다.
+아래 표는 흔히 쓰는 접두사 길이마다 마스크, 주소 개수, 그리고 네트워크 주소와 직접 브로드캐스트 주소를 남겨 둘 때 호스트에 줄 수 있는 주소 개수를 나열한다. 주소가 둘뿐인 /31 블록은 브로드캐스트 주소가 필요 없는 점대점 링크에서 두 주소를 모두 쓸 수 있도록 RFC 3021이 허용한다 [5]. /32 블록은 주소 하나이다.
 
 | 접두사 | 마스크 | 주소 수 | 호스트에 쓸 수 있는 주소 수 |
 |:--|:--|:--|:--|
@@ -1068,7 +1070,7 @@ sequenceDiagram
 
 > **용어 정의:** **임대 기간(lease time)** 은 DHCP가 할당한 주소가 유효한 기간이며, 이 기간이 끝나면 클라이언트는 임대를 갱신하거나 주소 사용을 멈추어야 한다.
 
-서버는 보통 임대 기간을 몇 시간이나 며칠로 정한다. 3단계의 request는 클라이언트가 자신이 고른 서버를 알고 있는데도 브로드캐스트된다. 여러 서버가 offer를 보냈을 수 있는데, 브로드캐스트한 request에는 선택한 서버의 식별자가 담겨 있으므로, 선택되지 않은 서버들은 클라이언트가 자기 offer를 거절했음을 알고 제안한 주소를 풀어 줄 수 있다 [4]. 따라서 DHCP 서버가 둘 이상 있어도 DHCP가 올바르게 동작하는 것은 이 브로드캐스트 request 덕분이다.
+서버는 보통 임대 기간을 몇 시간이나 며칠로 정한다. 3단계의 request는 클라이언트가 자신이 고른 서버를 알고 있는데도 브로드캐스트된다. 여러 서버가 offer를 보냈을 수 있는데, 브로드캐스트한 request에는 선택한 서버의 식별자가 담겨 있으므로, 선택되지 않은 서버들은 클라이언트가 자기 offer를 거절했음을 알고 제안한 주소를 풀어 줄 수 있다 [6]. 따라서 DHCP 서버가 둘 이상 있어도 DHCP가 올바르게 동작하는 것은 이 브로드캐스트 request 덕분이다.
 
 > **참고:** Forouzan은 서버가 브로드캐스트나 유니캐스트 가운데 어느 쪽으로든 응답할 수 있다고 설명한다. 서버는 클라이언트의 요청에서 물리 주소를 알 수 있어 ARP를 쓸 필요가 없으므로 유니캐스트 응답이 가능하지만, ARP를 건너뛰는 것을 허용하지 않는 시스템도 있어 그런 경우 브로드캐스트를 쓴다. Kurose의 그림은 브로드캐스트하는 경우를 보여 준다.
 
@@ -1151,7 +1153,7 @@ DHCP는 오류 제어를 제공하지 않는 UDP 위에서 동작하므로 두 �
 
 *표 23. DHCP 패킷의 필드*
 
-둘째 열의 필드 이름은 DHCP 명세의 것이며, 홉 수와 경과 초의 의미도 명세를 따른다 [4]. Forouzan은 홉 수를 패킷이 갈 수 있는 최대 홉 수로, 경과 초를 클라이언트가 부팅을 시작한 뒤 지난 시간으로 설명한다. 주소가 없는 클라이언트는 자신에게 배정되는 주소로 온 유니캐스트 데이터그램을 버릴 수 있으므로 플래그가 있다. 이 비트를 설정하면 서버에 브로드캐스트를 요청한다. 옵션 필드는 IP 주소처럼 99.130.83.99로 쓰는 매직 쿠키라는 수로 시작하고, 그 뒤에 태그 1(서브넷 마스크), 태그 3(기본 라우터), 태그 6(DNS 서버) 같은 태그-길이-값 형식의 옵션이 이어진다. 태그 53은 DHCP 메시지 유형을 담는다. 1 DHCPDISCOVER, 2 DHCPOFFER, 3 DHCPREQUEST, 4 DHCPDECLINE, 5 DHCPACK, 6 DHCPNAK, 7 DHCPRELEASE, 8 DHCPINFORM이다.
+둘째 열의 필드 이름은 DHCP 명세의 것이며, 홉 수와 경과 초의 의미도 명세를 따른다 [6]. Forouzan은 홉 수를 패킷이 갈 수 있는 최대 홉 수로, 경과 초를 클라이언트가 부팅을 시작한 뒤 지난 시간으로 설명한다. 주소가 없는 클라이언트는 자신에게 배정되는 주소로 온 유니캐스트 데이터그램을 버릴 수 있으므로 플래그가 있다. 이 비트를 설정하면 서버에 브로드캐스트를 요청한다. 옵션 필드는 IP 주소처럼 99.130.83.99로 쓰는 매직 쿠키라는 수로 시작하고, 그 뒤에 태그 1(서브넷 마스크), 태그 3(기본 라우터), 태그 6(DNS 서버) 같은 태그-길이-값 형식의 옵션이 이어진다. 태그 53은 DHCP 메시지 유형을 담는다. 1 DHCPDISCOVER, 2 DHCPOFFER, 3 DHCPREQUEST, 4 DHCPDECLINE, 5 DHCPACK, 6 DHCPNAK, 7 DHCPRELEASE, 8 DHCPINFORM이다.
 
 ### 8.7 정적 할당과 동적 할당
 
@@ -1189,7 +1191,7 @@ stateDiagram-v2
 - **RENEWING.** DHCPACK가 오면 클라이언트는 타이머를 다시 맞추고 BOUND로 돌아간다. 임대의 87.5퍼센트가 지날 때까지 DHCPACK가 오지 않으면 REBINDING으로 옮겨 간다.
 - **REBINDING.** DHCPACK가 오면 BOUND로 돌아간다. DHCPNAK가 오거나 임대가 만료되면 INIT으로 돌아가 다른 주소를 얻으려 한다.
 
-따라서 클라이언트는 갱신 타이머(T1), 재바인딩 타이머(T2), 만료 타이머의 세 타이머를 쓴다. 서버가 정하지 않으면 기본값은 임대 기간의 50퍼센트, 87.5퍼센트, 100퍼센트이다. DHCP 명세는 이 기본값을 T1 = 0.5 × 임대 기간, T2 = 0.875 × 임대 기간으로 정하며, RENEWING에서는 임대를 준 서버에 요청을 유니캐스트로 보내고 REBINDING에서는 어느 서버든 응답할 수 있도록 요청을 브로드캐스트한다고 규정한다 [4]. 더는 주소가 필요 없는 클라이언트는 DHCPRELEASE 메시지로 주소를 일찍 반납할 수도 있으며, 그러면 서버는 그 주소를 다른 클라이언트에 배정할 수 있다.
+따라서 클라이언트는 갱신 타이머(T1), 재바인딩 타이머(T2), 만료 타이머의 세 타이머를 쓴다. 서버가 정하지 않으면 기본값은 임대 기간의 50퍼센트, 87.5퍼센트, 100퍼센트이다. DHCP 명세는 이 기본값을 T1 = 0.5 × 임대 기간, T2 = 0.875 × 임대 기간으로 정하며, RENEWING에서는 임대를 준 서버에 요청을 유니캐스트로 보내고 REBINDING에서는 어느 서버든 응답할 수 있도록 요청을 브로드캐스트한다고 규정한다 [6]. 더는 주소가 필요 없는 클라이언트는 DHCPRELEASE 메시지로 주소를 일찍 반납할 수도 있으며, 그러면 서버는 그 주소를 다른 클라이언트에 배정할 수 있다.
 
 | 8시간 임대에서의 시각 | 사건 | 클라이언트의 동작 |
 |:--|:--|:--|
@@ -1204,7 +1206,7 @@ stateDiagram-v2
 
 DHCP에는 이동성 측면에서 중대한 결점이 하나 있다. 노드는 새 서브넷에 연결할 때마다 DHCP에서 새 주소를 받으므로, 이동 노드가 서브넷 사이를 옮겨 다니는 동안에는 원격 응용과의 TCP 연결을 유지할 수 없다. 25장에서 이동 노드가 옮겨 다니면서도 영구 주소를 유지하게 하는 모바일 IP를 설명한다.
 
-DHCP는 보호 장치도 거의 없다. DHCP 명세 자체가 인가되지 않은 DHCP 서버를 쉽게 세울 수 있고, 악의적인 클라이언트가 사용 가능한 자원을 모두 차지할 수 있다고 밝힌다 [4]. 여기서 두 가지 공격이 나온다.
+DHCP는 보호 장치도 거의 없다. DHCP 명세 자체가 인가되지 않은 DHCP 서버를 쉽게 세울 수 있고, 악의적인 클라이언트가 사용 가능한 자원을 모두 차지할 수 있다고 밝힌다 [6]. 여기서 두 가지 공격이 나온다.
 
 - **불법 서버.** 공격자가 세운 서버는 discover 메시지에 응답하여 클라이언트에게 잘못되거나 중복된 주소, 위장한 라우터의 주소 같은 거짓 설정 정보, 예를 들어 자신의 주소를 기본 라우터로 줄 수 있고, 그러면 클라이언트의 트래픽이 공격자를 거친다.
 - **풀 고갈.** 주소를 계속 요청하는 악의적 클라이언트는 서버 풀의 모든 주소를 가져가, 정당한 클라이언트가 더는 주소를 얻지 못하게 할 수 있다.
@@ -1323,7 +1325,7 @@ graph LR
 
 NAT는 널리 배치되었지만 비판도 있다.
 
-- **포트는 호스트가 아니라 프로세스를 가리키기 위한 것이다.** 포트 번호로 호스트를 식별하면 가정 네트워크 안의 서버에 문제가 생긴다. 서버 프로세스는 잘 알려진 포트에서 요청을 기다리고, P2P 응용의 피어는 들어오는 연결을 받아야 하는데, NAT 라우터에는 바깥에서 시작한 연결의 표 항목이 없다. Kurose는 두 가지 기술적 해결책을 든다. STUN 같은 NAT 통과 도구 [5]와, 호스트가 가까운 NAT를 발견하고 설정하게 하는 프로토콜인 UPnP(Universal Plug and Play)이다. 관리자가 NAT 라우터를 정적으로 설정하여 특정한 잘 알려진 포트로 들어오는 세션을 언제나 사설 네트워크의 특정 노드로 보내게 할 수도 있다 [6]. 포트 포워딩이라고 부르는 이런 정적 대응을 쓰면 사설 네트워크 안의 서버에 바깥에서 도달할 수 있다.
+- **포트는 호스트가 아니라 프로세스를 가리키기 위한 것이다.** 포트 번호로 호스트를 식별하면 가정 네트워크 안의 서버에 문제가 생긴다. 서버 프로세스는 잘 알려진 포트에서 요청을 기다리고, P2P 응용의 피어는 들어오는 연결을 받아야 하는데, NAT 라우터에는 바깥에서 시작한 연결의 표 항목이 없다. Kurose는 두 가지 기술적 해결책을 든다. STUN 같은 NAT 통과 도구 [7]와, 호스트가 가까운 NAT를 발견하고 설정하게 하는 프로토콜인 UPnP(Universal Plug and Play)이다. 관리자가 NAT 라우터를 정적으로 설정하여 특정한 잘 알려진 포트로 들어오는 세션을 언제나 사설 네트워크의 특정 노드로 보내게 할 수도 있다 [8]. 포트 포워딩이라고 부르는 이런 정적 대응을 쓰면 사설 네트워크 안의 서버에 바깥에서 도달할 수 있다.
 - **라우터는 3계층 장치여야 한다.** 구조를 중시하는 사람들은 라우터가 패킷을 네트워크 계층까지만 처리해야 하고, 호스트들은 IP 주소는 물론 포트 번호까지 고치는 중간 노드 없이 서로 직접 통신해야 한다고 주장한다.
 
 이동성도 같은 문제를 드러낸다. 한 NAT 라우터 뒤에 있는 호스트 A가 메시지 서버를 통해 호스트 B에 메시지를 보낸 뒤, 다른 NAT 라우터 뒤의 네트워크로 옮겨 가 A'로 보인다고 하자. 서버의 이전 항목은 A의 예전 대응을 가리키므로, A'가 안쪽에서 새 연결을 열어 새 대응이 만들어질 때까지 서버는 A'에 응답할 수 없다.
@@ -1465,9 +1467,11 @@ NAT는 널리 배치되었지만 비판도 있다.
 
 ## 참고 문헌
 
-1. Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot, and E. Lear, "Address Allocation for Private Internets," RFC 1918, Feb. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1918
-2. S. Cheshire, B. Aboba, and E. Guttman, "Dynamic Configuration of IPv4 Link-Local Addresses," RFC 3927, May 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3927
-3. A. Retana, R. White, V. Fuller, and D. McPherson, "Using 31-Bit Prefixes on IPv4 Point-to-Point Links," RFC 3021, Dec. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3021
-4. R. Droms, "Dynamic Host Configuration Protocol," RFC 2131, Mar. 1997. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2131
-5. J. Rosenberg, R. Mahy, P. Matthews, and D. Wing, "Session Traversal Utilities for NAT (STUN)," RFC 5389, Oct. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5389
-6. P. Srisuresh and K. Egevang, "Traditional IP Network Address Translator (Traditional NAT)," RFC 3022, Jan. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3022
+1. V. Fuller, T. Li, J. Yu, and K. Varadhan, "Classless Inter-Domain Routing (CIDR): an Address Assignment and Aggregation Strategy," RFC 1519, Sep. 1993. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1519
+2. V. Fuller and T. Li, "Classless Inter-domain Routing (CIDR): The Internet Address Assignment and Aggregation Plan," RFC 4632, Aug. 2006. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4632
+3. Y. Rekhter, B. Moskowitz, D. Karrenberg, G. J. de Groot, and E. Lear, "Address Allocation for Private Internets," RFC 1918, Feb. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1918
+4. S. Cheshire, B. Aboba, and E. Guttman, "Dynamic Configuration of IPv4 Link-Local Addresses," RFC 3927, May 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3927
+5. A. Retana, R. White, V. Fuller, and D. McPherson, "Using 31-Bit Prefixes on IPv4 Point-to-Point Links," RFC 3021, Dec. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3021
+6. R. Droms, "Dynamic Host Configuration Protocol," RFC 2131, Mar. 1997. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2131
+7. J. Rosenberg, R. Mahy, P. Matthews, and D. Wing, "Session Traversal Utilities for NAT (STUN)," RFC 5389, Oct. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5389
+8. P. Srisuresh and K. Egevang, "Traditional IP Network Address Translator (Traditional NAT)," RFC 3022, Jan. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3022
