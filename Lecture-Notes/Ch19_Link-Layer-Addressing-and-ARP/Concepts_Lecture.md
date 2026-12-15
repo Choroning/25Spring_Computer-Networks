@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 6; TCP/IP Protocol Suite, Forouzan, Ch 3, 8
 
@@ -11,8 +11,7 @@
 > 2. Explain why both logical and physical addresses are needed and how static mapping differs from dynamic mapping
 > 3. Explain the operation, packet format, and encapsulation of ARP requests and replies, and fill in the fields of an ARP packet for given addresses
 > 4. Explain the four cases in which ARP is used and how the addresses of a frame are determined when a datagram is sent off the subnet
-> 5. Trace how the cache table, queues, output module, input module, and cache-control module of an ARP package change the cache table
-> 6. Explain the principles of proxy ARP, ARP announcements, and ARP spoofing
+> 5. Explain the principles of proxy ARP, ARP announcements, and ARP spoofing
 
 ---
 
@@ -45,19 +44,11 @@
   - [7.2 Reading Captured ARP Frames](#72-reading-captured-arp-frames)
 - [8. Sending a Datagram off the Subnet](#8-sending-a-datagram-off-the-subnet)
 - [9. Proxy ARP](#9-proxy-arp)
-- [10. The ARP Package](#10-the-arp-package)
-  - [10.1 Components](#101-components)
-  - [10.2 Cache Table](#102-cache-table)
-  - [10.3 Queues](#103-queues)
-  - [10.4 Output Module](#104-output-module)
-  - [10.5 Input Module](#105-input-module)
-  - [10.6 Cache-Control Module](#106-cache-control-module)
-  - [10.7 Tracing Changes in the Cache Table](#107-tracing-changes-in-the-cache-table)
-- [11. RARP and Its Successors](#11-rarp-and-its-successors)
-- [12. ARP Probes and ARP Announcements](#12-arp-probes-and-arp-announcements)
-- [13. ARP Security](#13-arp-security)
-  - [13.1 ARP Spoofing](#131-arp-spoofing)
-  - [13.2 Countermeasures](#132-countermeasures)
+- [10. RARP and Its Successors](#10-rarp-and-its-successors)
+- [11. ARP Probes and ARP Announcements](#11-arp-probes-and-arp-announcements)
+- [12. ARP Security](#12-arp-security)
+  - [12.1 ARP Spoofing](#121-arp-spoofing)
+  - [12.2 Countermeasures](#122-countermeasures)
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
@@ -224,7 +215,7 @@ To reflect such changes, the static mapping table must be updated periodically, 
 Two protocols were designed for dynamic mapping.
 
 - **ARP (Address Resolution Protocol):** It maps a logical address to a physical address.
-- **RARP (Reverse Address Resolution Protocol):** It maps a physical address to a logical address. It has been replaced by another protocol and is no longer used, so it is covered briefly in Section 11.
+- **RARP (Reverse Address Resolution Protocol):** It maps a physical address to a logical address. It has been replaced by another protocol and is no longer used, so it is covered briefly in Section 10.
 
 ```mermaid
 graph LR
@@ -315,6 +306,10 @@ A sender usually sends several IP datagrams to the same destination. Running ARP
 *Table 3. An example ARP cache in a host*
 
 A cache does not necessarily contain an entry for every host and router on the subnet. Some may never have been entered, and others may have expired.
+
+While an address is being resolved, datagrams for that destination wait in a queue. If no reply arrives, ARP resends the request up to a set number of times, and if the address is still unresolved, it discards the waiting datagrams and sends an ICMP error message to their source (Chapter 16).
+
+The cache does not change only through replies to a system's own requests. According to the ARP specification, when a system receives an ARP packet, whether a request or a reply, and the IP address of the sender of that packet is already in its cache, it overwrites the hardware address of that entry with the value in the packet. It adds an address that is not in the cache as a new entry only when it is itself the target of the packet [1]. A host that is not the target therefore does not answer the request, but it does update an entry it already holds for the sender.
 
 Two properties of ARP are worth remembering.
 
@@ -569,209 +564,13 @@ graph LR
 
 The sender still believes that the destination is on its own network, so a subnet can be added without changing the configuration of the hosts. The device running proxy ARP may be a router or a host.
 
-> **Caution:** In a proxy ARP reply, a device other than the actual target announces its own hardware address, so the receiver cannot tell whether the reply is a legitimate proxy or a forgery. ARP spoofing in Section 13 exploits the same property.
+> **Caution:** In a proxy ARP reply, a device other than the actual target announces its own hardware address, so the receiver cannot tell whether the reply is a legitimate proxy or a forgery. ARP spoofing in Section 12 exploits the same property.
 
 ---
 
 <br>
 
-## 10. The ARP Package
-
-### 10.1 Components
-
-A simplified ARP software package is used here as an example to show the components and the relationships between them. The package consists of the following five components.
-
-- A cache table
-- Queues
-- An output module
-- An input module
-- A cache-control module
-
-The package receives an IP datagram that must be encapsulated in a frame needing the destination physical address. If it finds this address, it delivers the IP packet and the physical address to the data link layer for transmission.
-
-![Figure 14. Components of the ARP package](../../images/Ch19_Chap08_p15.png)
-
-*Figure 14. Components of the ARP package*
-
-In Figure 14, the output module receives IP packets from the IP layer; if the address is resolved, it sends the packet down to the data link layer with the hardware address, and if not, it puts the packet in a queue and sends out an ARP request. The input module receives ARP packets (requests or replies) from the data link layer, updates the cache table, sends out the IP packets waiting in a queue with the resolved hardware address, and sends an ARP reply if the packet is a request. The cache-control module checks the cache table periodically and sends ARP requests again when needed.
-
-### 10.2 Cache Table
-
-A sender usually sends several IP datagrams to the same destination, so using ARP for every datagram is inefficient. When a host or router receives the physical address corresponding to an IP datagram, it saves the address in the cache table and uses it for datagrams to the same receiver within the next few minutes. Since space in the cache table is limited, mappings are not retained for an unlimited time. The cache information is continually updated, and information not updated for a certain time (usually 20 minutes) disappears automatically.
-
-The cache table is implemented as an array of entries, and each entry consists of the following fields.
-
-| Field | Content |
-|:-----|:-----|
-| State | State of the entry: FREE, PENDING, or RESOLVED |
-| Hardware type, Protocol type | Same as the fields of the same names in the ARP packet |
-| Hardware length, Protocol length | Same as the fields of the same names in the ARP packet |
-| Interface number | Interface number, different for each network to which a router or multihomed host is connected; each network can have different hardware and protocol types |
-| Queue number | Number of the queue holding the packets waiting for address resolution; packets for the same destination usually go into the same queue |
-| Attempts | Number of times an ARP request has been sent out for this entry |
-| Time-out | Lifetime of the entry in seconds |
-| Hardware address | Hardware address of the destination; empty until resolved by an ARP reply |
-| Protocol address | IP address of the destination |
-
-*Table 8. Fields of a cache table entry*
-
-The three states mean the following.
-
-- **FREE:** The lifetime of this entry has expired. The space can be used for a new entry.
-- **PENDING:** A request for this entry has been sent, but the reply has not yet been received.
-- **RESOLVED:** The entry is complete and holds the physical (hardware) address of the destination. Packets waiting to be sent to this destination can use the information in this entry.
-
-```mermaid
-stateDiagram-v2
-    FREE --> PENDING: Output module receives a packet for a destination not in the table (sends request, Attempts = 1)
-    PENDING --> PENDING: Cache-control module increments Attempts and resends the request
-    PENDING --> RESOLVED: Input module receives the reply (records hardware address, sets Time-out, sends queued packets)
-    PENDING --> FREE: Attempts exceed the maximum (queue deleted)
-    RESOLVED --> RESOLVED: ARP packet for the same address received (entry updated, Time-out reset)
-    RESOLVED --> FREE: Time-out reaches 0 or less (queue deleted)
-    FREE --> RESOLVED: Input module receives an ARP packet for an address not in the table (new entry created)
-```
-
-*Figure 15. State transitions of a cache table entry*
-
-### 10.3 Queues
-
-The ARP package maintains one queue for each destination to hold IP packets while ARP tries to resolve the hardware address. The output module sends unresolved packets into the corresponding queue. Once the address is resolved, the input module removes the packets from the queue and sends them, with the resolved physical address, to the data link layer.
-
-### 10.4 Output Module
-
-The output module waits for an IP packet from the IP software and then looks in the cache table for an entry whose Protocol address matches the destination IP address of the packet.
-
-```mermaid
-flowchart TD
-    A["Receive an IP packet from the IP layer"] --> B{"Is there an entry<br/>for the destination?"}
-    B -- "Yes, RESOLVED" --> C["Extract the hardware address of the entry<br/>and send it with the packet to the data link layer"]
-    B -- "Yes, PENDING" --> D["Put the packet in the<br/>existing corresponding queue"]
-    B -- "No" --> E["Create a new entry with<br/>state PENDING and Attempts 1"]
-    E --> F["Create a queue and enqueue the packet"]
-    F --> G["Broadcast an ARP request"]
-```
-
-*Figure 16. Operation of the output module*
-
-- If the entry is found and its state is RESOLVED, the packet and the destination hardware address are passed to the data link layer.
-- If the entry is found and its state is PENDING, a queue already exists for this destination, so the packet waits in that queue until the destination hardware address is found.
-- If no entry is found, the module creates a queue and enqueues the packet, creates a new entry with state PENDING and Attempts 1, and broadcasts an ARP request packet.
-
-### 10.5 Input Module
-
-The input module waits until an ARP packet (request or reply) arrives and then looks in the cache table for the entry corresponding to this ARP packet.
-
-```mermaid
-flowchart TD
-    A["Receive an ARP packet (request or reply)"] --> B{"Is there a corresponding entry?"}
-    B -- "Yes" --> C["Update the entry<br/>(hardware address, Time-out)"]
-    C --> D{"Was the state PENDING?"}
-    D -- "Yes" --> E["Change to RESOLVED and, until the queue is empty,<br/>dequeue packets one by one and send them with the hardware address"]
-    D -- "No" --> H
-    E --> H{"Is the received packet a request?"}
-    B -- "No" --> F["Create a new entry in state RESOLVED,<br/>add it to the table, and set Time-out"]
-    F --> H
-    H -- "Yes" --> I["Send an ARP reply"]
-    H -- "No" --> J["Done"]
-    I --> J
-```
-
-*Figure 17. Operation of the input module*
-
-- If the entry is found and its state is PENDING, the module copies the hardware address in the packet into the hardware address field of the entry, changes the state to RESOLVED, and sets the Time-out value. It then dequeues the packets from the corresponding queue one by one and delivers them, with the hardware address, to the data link layer.
-- If the entry is found and its state is RESOLVED, the module still updates the entry, because the target's hardware address could have changed. The Time-out value is also reset.
-- If the entry is not found, the module creates a new entry and adds it to the table. The protocol requires that any information received be added to the table for future use. The state is set to RESOLVED and Time-out is set.
-- Finally, if the arrived ARP packet is a request, the module immediately creates an ARP reply and sends it to the sender. The reply is made by changing the Operation field from request to reply and filling in the target hardware address.
-
-> **Note:** The address compared with the table entries in a received ARP packet is the address of the side that sent that packet. In an ARP reply, the IP and hardware addresses of the target system that sent the reply are in the Sender fields of the reply packet, and these are the addresses the requester wanted to resolve. From the requester's point of view they are the addresses of the target it wanted to resolve, so they are sometimes called the target protocol address and the target hardware address.
-
-### 10.6 Cache-Control Module
-
-The cache-control module maintains the cache table. It checks the cache table periodically (for example, every 5 seconds), entry by entry.
-
-1. If the state is FREE, it continues to the next entry.
-2. If the state is PENDING, it increments the Attempts value by 1. If Attempts is greater than the maximum number of attempts allowed, it changes the state to FREE and destroys the corresponding queue. If it is within the maximum, it creates and sends another ARP request.
-3. If the state is RESOLVED, it decrements the Time-out value by the time elapsed since the last check. If this value is less than or equal to zero, it changes the state to FREE and destroys the corresponding queue.
-
-### 10.7 Tracing Changes in the Cache Table
-
-At the start of the examples, some fields of the cache table are as in Table 9. The states are abbreviated R (RESOLVED), P (PENDING), and F (FREE).
-
-| State | Queue | Attempt | Time-out | Protocol addr. | Hardware addr. |
-|:-----|:-----|:-----|:-----|:-----|:-----|
-| R | 5 | | 900 | 180.3.6.1 | ACAE32457342 |
-| P | 2 | 2 | | 129.34.4.8 | |
-| P | 14 | 5 | | 201.11.56.7 | |
-| R | 8 | | 450 | 114.5.7.89 | 457342ACAE32 |
-| P | 12 | 1 | | 220.55.5.7 | |
-| F | | | | | |
-| R | 9 | | 60 | 19.1.7.82 | 4573E3242ACA |
-| P | 18 | 3 | | 188.11.8.71 | |
-
-*Table 9. The cache table at the start of the examples*
-
-**Event 1 (output module, RESOLVED entry).** The output module receives from the IP layer an IP datagram with destination address 114.5.7.89. It finds an entry for this destination in the cache table and sees that its state is RESOLVED. It extracts the hardware address 457342ACAE32 and sends it with the packet to the data link layer. The cache table remains the same.
-
-**Event 2 (output module, destination not in the table, 20 seconds later).** The output module receives an IP datagram with destination address 116.1.7.22. This destination is not in the cache table, so the module adds an entry with state PENDING and Attempt 1 in the free slot. It creates a new queue (number 23) for this destination, enqueues the packet, and sends an ARP request for this destination to the data link layer.
-
-| State | Queue | Attempt | Time-out | Protocol addr. | Hardware addr. |
-|:-----|:-----|:-----|:-----|:-----|:-----|
-| R | 5 | | 900 | 180.3.6.1 | ACAE32457342 |
-| P | 2 | 2 | | 129.34.4.8 | |
-| P | 14 | 5 | | 201.11.56.7 | |
-| R | 8 | | 450 | 114.5.7.89 | 457342ACAE32 |
-| P | 12 | 1 | | 220.55.5.7 | |
-| **P** | **23** | **1** | | **116.1.7.22** | |
-| R | 9 | | 60 | 19.1.7.82 | 4573E3242ACA |
-| P | 18 | 3 | | 188.11.8.71 | |
-
-*Table 10. The cache table after event 2*
-
-**Event 3 (input module, reply arrives, 15 seconds later).** The input module receives an ARP packet for the IP address 188.11.8.71 that was being resolved. It finds this address in the table, changes the state of the entry to RESOLVED, and sets the Time-out value to 900. It adds the hardware address E34573242ACA to the entry. It then accesses queue 18 and sends all the packets in this queue, one by one, to the data link layer.
-
-| State | Queue | Attempt | Time-out | Protocol addr. | Hardware addr. |
-|:-----|:-----|:-----|:-----|:-----|:-----|
-| R | 5 | | 900 | 180.3.6.1 | ACAE32457342 |
-| P | 2 | 2 | | 129.34.4.8 | |
-| P | 14 | 5 | | 201.11.56.7 | |
-| R | 8 | | 450 | 114.5.7.89 | 457342ACAE32 |
-| P | 12 | 1 | | 220.55.5.7 | |
-| P | 23 | 1 | | 116.1.7.22 | |
-| R | 9 | | 60 | 19.1.7.82 | 4573E3242ACA |
-| **R** | 18 | | **900** | 188.11.8.71 | **E34573242ACA** |
-
-*Table 11. The cache table after event 3*
-
-**Event 4 (cache-control module, 25 seconds later).** The cache-control module updates every entry. In this example, the cache-control module is taken to run for the first time since the start.
-
-- The Time-out of each RESOLVED entry decreases by the time elapsed since it was last updated. For the first three RESOLVED entries, 20 + 15 + 25 = 60 seconds have passed since the start, so they decrease by 60 to 840, 390, and 0. The last RESOLVED entry was set 25 seconds ago in event 3, so it becomes 875.
-- The entry for 19.1.7.82 (the next-to-last entry), whose Time-out has reached 0, changes to FREE.
-- The Attempts value of each of the three PENDING entries increases by 1. 129.34.4.8 becomes 3, 220.55.5.7 becomes 2, and 116.1.7.22 becomes 2, and an ARP request is sent again for each.
-- The entry for 201.11.56.7 reaches Attempts 6, which exceeds the maximum (5 in this example), so its state changes to FREE and queue 14 is deleted. The datagrams in that queue cannot be delivered, so an ICMP error message is sent to the source of the datagram (Chapter 16).
-
-| State | Queue | Attempt | Time-out | Protocol addr. | Hardware addr. |
-|:-----|:-----|:-----|:-----|:-----|:-----|
-| R | 5 | | 840 | 180.3.6.1 | ACAE32457342 |
-| P | 2 | 3 | | 129.34.4.8 | |
-| **F** | | | | | |
-| R | 8 | | 390 | 114.5.7.89 | 457342ACAE32 |
-| P | 12 | 2 | | 220.55.5.7 | |
-| P | 23 | 2 | | 116.1.7.22 | |
-| **F** | | | | | |
-| R | 18 | | 875 | 188.11.8.71 | E34573242ACA |
-
-*Table 12. The cache table after event 4*
-
-> **Note:** **Two ways to read the Time-out column.** The tables above change the Time-out values only when the cache-control module runs. If the remaining lifetime is shown at the time of each event, the first three RESOLVED entries are 880, 430, and 40 after event 2 and 865, 415, and 25 after event 3, and the result after event 4 is the same as Table 12.
-
-> **Note:** **Destination of the ICMP message.** The textbook says that the ICMP message in event 4 is sent to the original destination, but an ICMP error message is always sent to the source of the original datagram (Chapter 16). The datagrams discarded with queue 14 therefore cause an error report to each of their sources.
-
----
-
-<br>
-
-## 11. RARP and Its Successors
+## 10. RARP and Its Successors
 
 > **Definition:** **RARP (Reverse Address Resolution Protocol)** is a reverse address resolution protocol formerly used by a device that knows only its physical address to find its corresponding logical (IP) address.
 
@@ -783,22 +582,22 @@ Whereas ARP maps a logical address to a physical address, RARP maps a physical a
 | When it is used | When sending a frame to the next hop on the same link | When a device obtains its own IP address at startup |
 | Today | Still in use | Replaced and no longer used (address configuration done by DHCP) |
 
-*Table 13. Comparison of ARP and RARP*
+*Table 8. Comparison of ARP and RARP*
 
 ---
 
 <br>
 
-## 12. ARP Probes and ARP Announcements
+## 11. ARP Probes and ARP Announcements
 
-ARP requests are not used only to ask for the MAC address of another system. With special forms of the ARP request, a host can also check whether an IP address it wants to use is already in use, and announce its own mapping to the other hosts on the link [1].
+ARP requests are not used only to ask for the MAC address of another system. With special forms of the ARP request, a host can also check whether an IP address it wants to use is already in use, and announce its own mapping to the other hosts on the link [2].
 
 - **ARP probe:** An ARP request broadcast on the link, with Sender protocol address set to all zeros and Target protocol address set to the address being probed. The sender IP address is set to zero to avoid polluting the ARP caches of other hosts with a wrong mapping in case the address turns out to be already in use by another host.
 - **ARP announcement:** A broadcast ARP request of the same form as an ARP probe, except that both Sender protocol address and Target protocol address contain the IP address being announced.
 
 > **Definition:** An **ARP announcement** is an ARP request broadcast on the link with both the sender IP address and the target IP address set to the IP address being announced, which lets other hosts update their mappings for that IP address.
 
-An ARP announcement is the same packet that has long been called **gratuitous ARP** [1]. When a host starts using an IP address and sends this packet, other hosts on the same link that have a cache entry for that IP address can correct the mapping to the new MAC address.
+An ARP announcement is the same packet that has long been called **gratuitous ARP** [2]. When a host starts using an IP address and sends this packet, other hosts on the same link that have a cache entry for that IP address can correct the mapping to the new MAC address.
 
 | Kind | Operation | Sender protocol address | Target protocol address | Purpose |
 |:-----|:-----|:-----|:-----|:-----|
@@ -806,17 +605,17 @@ An ARP announcement is the same packet that has long been called **gratuitous AR
 | ARP probe | Request (1) | 0.0.0.0 | IP address being probed | Check whether the address is already in use |
 | ARP announcement | Request (1) | IP address being announced | IP address being announced | Update other hosts' caches |
 
-*Table 14. Comparison of an ordinary ARP request, an ARP probe, and an ARP announcement*
+*Table 9. Comparison of an ordinary ARP request, an ARP probe, and an ARP announcement*
 
 ---
 
 <br>
 
-## 13. ARP Security
+## 12. ARP Security
 
-### 13.1 ARP Spoofing
+### 12.1 ARP Spoofing
 
-ARP has no means of checking whether the side that sent a reply actually owns the IP address. Because the input module adds received information to the table and updates existing entries (Section 10.5), a malicious host may send fraudulent ARP packets on the network, interfering with the correct operation of other hosts [1].
+ARP has no means of checking whether the side that sent a reply actually owns the IP address. Because ARP updates existing entries with the mapping carried in a received packet, and also adds a new entry when it is the target (Section 4.3), a malicious host may send fraudulent ARP packets on the network, interfering with the correct operation of other hosts [2].
 
 > **Definition:** **ARP spoofing** is an attack in which an attacker sends forged ARP packets that map another device's IP address to the attacker's MAC address, replacing the victim host's ARP cache with a wrong mapping. It is also called ARP poisoning.
 
@@ -836,7 +635,7 @@ sequenceDiagram
     M->>V: Forwarded after interception
 ```
 
-*Figure 18. A man-in-the-middle attack using ARP spoofing*
+*Figure 14. A man-in-the-middle attack using ARP spoofing*
 
 1. M sends V a forged ARP reply saying "the MAC address for G's IP address is M's MAC address," and sends G a forged reply saying "the MAC address for V's IP address is M's MAC address."
 2. V and G update their caches without checking who sent the replies.
@@ -851,7 +650,7 @@ The possible damage is as follows.
 
 > **[Information Security]** In terms of the three security goals, eavesdropping violates confidentiality, modifying traffic in a man-in-the-middle attack violates integrity, and denial of service that blocks communication by dropping traffic violates availability. The root cause that makes all three attacks possible is that ARP does not authenticate the sender of a reply.
 
-### 13.2 Countermeasures
+### 12.2 Countermeasures
 
 Since ARP itself has no authentication, countermeasures either keep the ARP cache from being changed or protect upper-layer data even when ARP is deceived.
 
@@ -860,7 +659,7 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 | Static ARP entries | Fix the mappings of important devices such as the gateway by static mapping (Section 3.1) so that forged replies cannot change them | Must be configured by hand on every host and updated whenever an address changes, so scalability is low |
 | Encryption and authentication in upper layers | Encrypt data and authenticate the peer with TLS or IPsec (Chapter 26) so that intercepted traffic cannot be read or modified | Cannot prevent denial of service that blocks communication by dropping traffic |
 
-*Table 15. Countermeasures against ARP spoofing*
+*Table 10. Countermeasures against ARP spoofing*
 
 ---
 
@@ -882,8 +681,6 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 | In Ethernet, the Type value of a frame carrying an ARP packet is 0x0800. | **F.** ARP is 0x0806; 0x0800 is the IPv4 value carried in the Protocol type field inside the ARP packet. |
 | When a host sends a datagram to a host on another subnet, it runs ARP for the IP address of the next-hop router. | **T.** The destination MAC address of the frame is the address of the first-hop router interface. |
 | After passing a router, the destination IP address of a datagram changes to the address of the next hop. | **F.** What changes on each link is the MAC address of the frame; the IP address of the datagram stays the same. |
-| When the output module of the ARP package receives a packet for the destination of a PENDING entry, it sends a new ARP request. | **F.** It only puts the packet in the corresponding queue. Retransmission of requests is the job of the cache-control module. |
-| The input module creates a new entry even when it receives an ARP packet for an address not in the table. | **T.** It adds a new entry in state RESOLVED so that the information can be used later. |
 | An ARP announcement sets the sender IP address to 0.0.0.0. | **F.** Setting the sender IP address to 0 is what an ARP probe does; an ARP announcement sets both the sender and target IP addresses to the address being announced. |
 | The root cause that makes ARP spoofing possible is that ARP does not authenticate the sender of a reply. | **T.** A host updates its cache with a received reply without checking it. |
 
@@ -907,7 +704,6 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 | Four cases | ARP resolves the destination IP address if the destination is on the same network, and the IP address of the next-hop router otherwise. |
 | Sending off the subnet | The MAC addresses of the frame change on each link, while the IP addresses of the datagram stay the same. |
 | Proxy ARP | A router answers ARP requests for the hosts it represents with its own MAC address, creating a subnetting effect. |
-| ARP package | It consists of a cache table, queues, an output module, an input module, and a cache-control module, and entries move among the FREE, PENDING, and RESOLVED states. |
 | RARP | It was the protocol for finding a logical address from a physical address, and address configuration is now handled by DHCP. |
 | ARP probes and ARP announcements | A probe sets the sender IP to 0 to check whether an address is in use, and an announcement sets both the sender and target IP to its own address so that caches are updated. |
 | ARP spoofing | It sends forged replies to ARP, which has no authentication, to poison caches, and it is countered with static entries and upper-layer encryption. |
@@ -954,16 +750,7 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 
    </details>
 
-5. **Tracing the cache-control module:** A cache table has the following three entries: (a) RESOLVED, Time-out 20; (b) PENDING, Attempts 4; (c) PENDING, Attempts 5. The maximum number of attempts is 5, and the cache-control module runs 25 seconds after its last check. How does each entry change?
-
-   <details>
-   <summary>Answer</summary>
-
-   For (a), Time-out becomes 20 − 25 = −5, which is 0 or less, so it changes to FREE and its queue is destroyed. For (b), Attempts becomes 5, which does not exceed the maximum, so it stays PENDING and an ARP request is sent again. For (c), Attempts becomes 6, which exceeds the maximum, so it changes to FREE, its queue is deleted, and an ICMP error message is sent to the source of the datagrams that were in the queue.
-
-   </details>
-
-6. **Filling in an ARP request:** A router with IP address 125.45.23.12 and Ethernet physical address 23:45:AB:4F:67:CD has received a datagram for host 125.45.23.30 on the same network. Give the value of each field of the 28-byte ARP request that the router sends, in hexadecimal.
+5. **Filling in an ARP request:** A router with IP address 125.45.23.12 and Ethernet physical address 23:45:AB:4F:67:CD has received a datagram for host 125.45.23.30 on the same network. Give the value of each field of the 28-byte ARP request that the router sends, in hexadecimal.
 
    <details>
    <summary>Answer</summary>
@@ -972,7 +759,7 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 
    </details>
 
-7. **Principle of and defense against ARP spoofing:** Why is ARP spoofing possible? Why does setting a static ARP entry for the gateway on the victim host prevent the attack, and what is the limitation of this method?
+6. **Principle of and defense against ARP spoofing:** Why is ARP spoofing possible? Why does setting a static ARP entry for the gateway on the victim host prevent the attack, and what is the limitation of this method?
 
    <details>
    <summary>Answer</summary>
@@ -981,12 +768,12 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 
    </details>
 
-8. **Sender address of an ARP probe:** Why does an ARP probe set the Sender protocol address to 0.0.0.0?
+7. **Sender address of an ARP probe:** Why does an ARP probe set the Sender protocol address to 0.0.0.0?
 
    <details>
    <summary>Answer</summary>
 
-   When the probe is sent, it is not yet known whether the address already belongs to another host. If the probe carried the address being probed in the sender IP address field, the hosts receiving it could, like the input module, map that address to the sender's MAC address in their caches or modify existing entries. If the address already belongs to another host, that mapping would be wrong, so the sender IP address is set to 0 to avoid polluting the caches of other hosts.
+   When the probe is sent, it is not yet known whether the address already belongs to another host. If the probe carried the address being probed in the sender IP address field, the other hosts that already hold an entry for that address would, on receiving the probe, overwrite the entry with the sender's MAC address (Section 4.3). If the address already belongs to another host, that mapping would be wrong, so the sender IP address is set to 0 to avoid polluting the caches of other hosts.
 
    </details>
 
@@ -996,4 +783,5 @@ Since ARP itself has no authentication, countermeasures either keep the ARP cach
 
 ## References
 
-1. S. Cheshire, "IPv4 Address Conflict Detection," RFC 5227, Jul. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5227
+1. D. C. Plummer, "An Ethernet Address Resolution Protocol: Or Converting Network Protocol Addresses to 48.bit Ethernet Address for Transmission on Ethernet Hardware," RFC 826, Nov. 1982. [Online]. Available: https://www.rfc-editor.org/rfc/rfc826
+2. S. Cheshire, "IPv4 Address Conflict Detection," RFC 5227, Jul. 2008. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5227
