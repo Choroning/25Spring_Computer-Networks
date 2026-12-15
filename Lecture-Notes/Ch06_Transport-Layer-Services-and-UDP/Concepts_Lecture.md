@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-19
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 3; TCP/IP Protocol Suite, Forouzan, Ch 13, 14
 
@@ -65,9 +65,6 @@
   - [9.2 Choices Illustrated by Applications](#92-choices-illustrated-by-applications)
   - [9.3 Typical UDP Applications](#93-typical-udp-applications)
   - [9.4 Comparison of UDP and TCP](#94-comparison-of-udp-and-tcp)
-- [10. The UDP Package](#10-the-udp-package)
-  - [10.1 Components](#101-components)
-  - [10.2 An Example of Operation](#102-an-example-of-operation)
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
@@ -534,7 +531,7 @@ TCP, which provides a reliable data transfer service, is not always preferable. 
 
 Electronic mail, remote terminal access, the Web, and file transfer need reliable data transfer and therefore use TCP. Network management (SNMP) uses UDP because it must run when the network is overloaded, precisely when reliable, congestion-controlled data transfer is difficult. Multimedia applications often use UDP because they can tolerate a small amount of loss and real-time applications react poorly to TCP's congestion control. When loss rates are low, however, and because some organizations block UDP traffic for security reasons, TCP is increasingly used for streaming media as well.
 
-Even with UDP, an application can obtain reliable data transfer by building reliability mechanisms such as acknowledgments and retransmissions (Chapter 7) into the application itself. The QUIC protocol used in Google's Chrome browser is an example: it uses UDP as its transport protocol and implements reliability in an application-layer protocol on top of it. This allows reliable communication without the transmission-rate constraints imposed by TCP's congestion control, but the implementation is by no means simple.
+Even with UDP, an application can obtain reliable data transfer by building reliability mechanisms such as acknowledgments and retransmissions (Chapter 7) into the application itself. The QUIC protocol used in Google's Chrome browser is an example: it implements reliability and congestion control by itself on top of UDP (Chapter 27). This allows reliable communication without using TCP, but the implementation is by no means simple.
 
 ### 5.3 The Problem of Missing Congestion Control
 
@@ -898,67 +895,6 @@ The claim that UDP is "fast" should be understood not as saying that UDP itself 
 
 <br>
 
-## 10. The UDP Package
-
-To see concretely how UDP sends and receives user datagrams, we examine the simplified UDP package presented in the textbook by Forouzan.
-
-### 10.1 Components
-
-The UDP package consists of five components: a control-block table, input queues, a control-block module, an input module, and an output module.
-
-```mermaid
-graph TB
-    P["Processes"] -->|"process ID and port number when started"| CBM["Control-block module"]
-    CBM --> CBT["Control-block table"]
-    IP1["IP"] -->|"user datagram"| IM["Input module"]
-    IM --> CBT
-    IM --> Q["Input queues"]
-    Q -->|"data"| P
-    P -->|"data"| OM["Output module"]
-    OM -->|"user datagram"| IP2["IP"]
-```
-
-*Figure 17. The five components of the UDP package and their interactions*
-
-- **Control-block table.** A table that keeps track of open ports. Each entry has at least four fields: the state (FREE or IN-USE), the process ID, the port number, and the queue number.
-- **Input queues.** One queue per process. This design does not use output queues.
-- **Control-block module.** When a process starts, it asks the operating system for a port number. The operating system assigns well-known port numbers to servers and ephemeral port numbers to clients. When the process passes its process ID and port number, the control-block module finds a FREE entry, changes it to IN-USE, and records the two values. If there is no FREE entry, it deletes one entry using a predefined strategy. This module does not create queues, so the queue number field is empty.
-- **Input module.** It receives a user datagram from IP and searches the control-block table for an entry with the same port number. If the entry is found, it checks whether a queue is allocated, allocates one if not, and then places the data in the queue. If the entry is not found, it asks ICMP for a port unreachable message and discards the user datagram.
-- **Output module.** It creates and sends user datagrams.
-
-### 10.2 An Example of Operation
-
-Suppose the control-block table is initially as shown in Table 13.
-
-| State | Process ID | Port number | Queue number |
-|:-----|:-----|:-----|:-----|
-| IN-USE | 2,345 | 52,010 | 34 |
-| IN-USE | 3,422 | 52,011 | |
-| FREE | | | |
-| IN-USE | 4,652 | 52,012 | 38 |
-| FREE | | | |
-
-*Table 13. The control-block table at the beginning of the example*
-
-1. A user datagram with destination port 52,012 arrives. The input module finds this port, and because queue 38 is already allocated, it places the data in queue 38. The table does not change.
-2. A few seconds later a new process starts and receives port number 52,014 from the operating system. When the process passes its ID 4,978 and the port number to the control-block module, the module records this information in the first FREE entry (the third row). No user datagram has yet arrived for this destination, so no queue is allocated.
-3. A user datagram arrives for port 52,011. This is the first user datagram for this destination, so there is no queue. The input module creates a queue, gives it the number 43, and places the data in it.
-4. A few seconds later a user datagram arrives for port 52,222. The table has no entry for this port, so the user datagram is discarded and ICMP is asked to send a port unreachable message to the source.
-
-| State | Process ID | Port number | Queue number |
-|:-----|:-----|:-----|:-----|
-| IN-USE | 2,345 | 52,010 | 34 |
-| IN-USE | 3,422 | 52,011 | 43 |
-| IN-USE | 4,978 | 52,014 | |
-| IN-USE | 4,652 | 52,012 | 38 |
-| FREE | | | |
-
-*Table 14. The control-block table after all four events are processed*
-
----
-
-<br>
-
 ## Concept Applications
 
 **True/False Check:**
@@ -1053,15 +989,6 @@ Suppose the control-block table is initially as shown in Table 13.
    <summary>Answer</summary>
 
    For a DNS query, UDP is suitable because the short request and response each fit in one user datagram and the connection-setup delay should be avoided. For electronic mail, TCP is suitable because long messages split into several pieces need ordering, and because no immediate response is expected, the connection-setup delay does not matter. For a large file, TCP is suitable because no part may be missing or corrupted and the delay between parts does not matter. For a real-time video call, UDP is suitable because the uneven delay caused by retransmission is more harmful and some loss can be tolerated, although the application must reorder or drop frames that arrive out of sequence.
-
-   </details>
-
-7. **UDP queues and ICMP:** In the state of Table 14, a user datagram arrives for port 52,014 and then another user datagram arrives for port 52,013. For each event, state what the UDP package does and how the table changes.
-
-   <details>
-   <summary>Answer</summary>
-
-   There is an entry for port 52,014 but no queue is allocated, so the input module allocates a new queue, records its number in the queue number field of the entry, and places the data in it. There is no entry for port 52,013 in the table, so the user datagram is discarded and ICMP is asked to send a port unreachable message to the source; the table does not change.
 
    </details>
 
