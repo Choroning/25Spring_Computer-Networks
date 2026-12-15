@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-18
+> **최종 수정일:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 24
 
@@ -435,6 +435,8 @@ Kurose와 Ross는 SNMP 버전 2(SNMPv2)를 관리 서버와 그 서버를 대신
 
 > **용어 정의:** **트랩(trap)** 은 에이전트가 관리자의 요청 없이 예외적인 사건을 알리려고 관리 서버에 보내는 메시지로, 관리자는 이에 응답하지 않아도 된다.
 
+> **참고:** **SNMP 이후의 관리 프로토콜.** 2002년 IAB 네트워크 관리 워크숍의 보고서(2003년 5월 RFC 3535)는 SNMP가 감시에는 널리 쓰이지만 장비 구성에는 널리 쓰이지 않는다고 정리하고, 구성 데이터와 운영 상태 데이터를 구분하는 XML 기반 구성 방식의 표준화를 권고했다[3]. 그 뒤 표준화된 NETCONF(2011년 6월 RFC 6241)는 원격 프로시저 호출로 장비의 구성을 설치하고, 고치고, 지우며, 데이터를 XML로 부호화하고 SSH 같은 보안 전송 위에서 동작한다[4]. SMI로 MIB 객체를 정의하듯이, NETCONF가 다루는 구성 데이터와 상태 데이터는 데이터 모델링 언어 YANG(1.1판은 2016년 8월 RFC 7950)으로 정의한다[5]. 감시에서는 폴링의 지연과 부하를 줄이려고, 장비가 자신의 데이터 저장소에 생긴 갱신을 구독자에게 연속된 스트림으로 보내는 YANG-Push(2019년 9월 RFC 8641)가 표준화되었다[6]. 이런 방식을 흔히 스트리밍 텔레메트리(streaming telemetry)라고 부른다.
+
 ### 5.2 PDU의 종류
 
 SNMP의 메시지를 일반적으로 **PDU(protocol data unit)** 라 한다. SNMPv2는 일곱 종류의 PDU를 정의하고, Forouzan이 다루는 SNMPv3는 Report를 더해 여덟 종류를 정의한다.
@@ -683,3 +685,7 @@ Kurose와 Ross는 보안의 중요성이 특히 컸던 이유를 지적한다. �
 
 1. ITU-T, "Information technology - ASN.1 encoding rules: Specification of Basic Encoding Rules (BER), Canonical Encoding Rules (CER) and Distinguished Encoding Rules (DER)," Recommendation X.690, Jul. 2002. [Online]. Available: https://www.itu.int/ITU-T/studygroups/com17/languages/X.690-0207.pdf
 2. K. McCloghrie and M. Rose, Eds., "Management Information Base for Network Management of TCP/IP-based internets: MIB-II," RFC 1213, Mar. 1991. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1213
+3. J. Schoenwaelder, "Overview of the 2002 IAB Network Management Workshop," RFC 3535, May 2003. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3535
+4. R. Enns, Ed., M. Bjorklund, Ed., J. Schoenwaelder, Ed., and A. Bierman, Ed., "Network Configuration Protocol (NETCONF)," RFC 6241, Jun. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6241
+5. M. Bjorklund, Ed., "The YANG 1.1 Data Modeling Language," RFC 7950, Aug. 2016. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7950
+6. A. Clemm and E. Voit, "Subscription to YANG Notifications for Datastore Updates," RFC 8641, Sep. 2019. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8641

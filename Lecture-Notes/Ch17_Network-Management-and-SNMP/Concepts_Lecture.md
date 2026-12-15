@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 24
 
@@ -435,6 +435,8 @@ Kurose and Ross introduce SNMP version 2 (SNMPv2) as an application-layer protoc
 
 > **Definition:** A **trap** is an unsolicited message that an agent sends to the managing server to report an exceptional event, without a request from the manager; the manager need not respond to it.
 
+> **Note:** **Management protocols after SNMP.** The report of the 2002 IAB Network Management Workshop (RFC 3535, May 2003) found that SNMP is widely deployed for monitoring but not widely used for device configuration, and it recommended standardizing XML-based configuration that separates configuration data from operational state data[3]. NETCONF (RFC 6241, June 2011), standardized afterward, installs, modifies, and deletes device configuration through remote procedure calls, encodes data in XML, and runs over a secure transport such as SSH[4]. Just as SMI defines MIB objects, the configuration and state data handled by NETCONF are defined in the data modeling language YANG (version 1.1 is RFC 7950, August 2016)[5]. For monitoring, YANG-Push (RFC 8641, September 2019) was standardized to reduce the latency and load of polling: a device sends updates of its datastore to subscribers as a continuous stream[6]. This approach is commonly called streaming telemetry.
+
 ### 5.2 Types of PDUs
 
 SNMP messages are known generically as **PDUs (protocol data units)**. SNMPv2 defines seven types of PDUs, and SNMPv3, covered by Forouzan, adds Report for eight types.
@@ -683,3 +685,7 @@ Kurose and Ross point out why security was particularly important. The lack of a
 
 1. ITU-T, "Information technology - ASN.1 encoding rules: Specification of Basic Encoding Rules (BER), Canonical Encoding Rules (CER) and Distinguished Encoding Rules (DER)," Recommendation X.690, Jul. 2002. [Online]. Available: https://www.itu.int/ITU-T/studygroups/com17/languages/X.690-0207.pdf
 2. K. McCloghrie and M. Rose, Eds., "Management Information Base for Network Management of TCP/IP-based internets: MIB-II," RFC 1213, Mar. 1991. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1213
+3. J. Schoenwaelder, "Overview of the 2002 IAB Network Management Workshop," RFC 3535, May 2003. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3535
+4. R. Enns, Ed., M. Bjorklund, Ed., J. Schoenwaelder, Ed., and A. Bierman, Ed., "Network Configuration Protocol (NETCONF)," RFC 6241, Jun. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6241
+5. M. Bjorklund, Ed., "The YANG 1.1 Data Modeling Language," RFC 7950, Aug. 2016. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7950
+6. A. Clemm and E. Voit, "Subscription to YANG Notifications for Datastore Updates," RFC 8641, Sep. 2019. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8641
