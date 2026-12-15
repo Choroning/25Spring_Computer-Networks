@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 7
 
@@ -12,7 +12,6 @@
 > 3. Compute the fragments of a datagram for a given MTU, including the offset, total length, and flag values of each fragment
 > 4. Describe the format and the router actions of the record-route, source-route, and timestamp options
 > 5. Compute and verify the IPv4 header checksum in one's complement arithmetic
-> 6. Explain how the modules of an IP package cooperate to process a datagram
 
 ---
 
@@ -55,12 +54,6 @@
   - [5.3 The Checksum in the IP Header](#53-the-checksum-in-the-ip-header)
   - [5.4 Worked Example](#54-worked-example)
 - [6. Security of IP](#6-security-of-ip)
-- [7. The IP Package](#7-the-ip-package)
-  - [7.1 Components](#71-components)
-  - [7.2 Header-Adding and Processing Modules](#72-header-adding-and-processing-modules)
-  - [7.3 Queues, Tables, and the Forwarding Module](#73-queues-tables-and-the-forwarding-module)
-  - [7.4 Fragmentation Module](#74-fragmentation-module)
-  - [7.5 Reassembly Table and Reassembly Module](#75-reassembly-table-and-reassembly-module)
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
@@ -450,6 +443,8 @@ Even if the fragments follow different paths and arrive out of order, the destin
 2. Dividing the data length of the first fragment by 8 gives the offset of the second fragment.
 3. Dividing the total data length of the first and second fragments by 8 gives the offset of the third fragment.
 4. The process continues, and the last fragment has an M bit of 0.
+
+The destination waits a set time for all fragments to arrive. If a fragment is still missing when that time expires, it discards the fragments it has received and sends an ICMP time-exceeded message to the source (Chapter 16).
 
 ### 3.5 Interpreting a Received Fragment
 
@@ -952,170 +947,6 @@ These attacks are countered by **IPsec** (IP Security), used together with IP. I
 
 <br>
 
-## 7. The IP Package
-
-### 7.1 Components
-
-A simplified, hypothetical IP package shows how the concepts of this chapter fit together. For simplicity, the package omits option processing and sacrifices efficiency. It involves eight components: a header-adding module, a processing module, a forwarding module, a fragmentation module, a reassembly module, a routing table, an MTU table, and a reassembly table. It also includes input and output queues.
-
-```mermaid
-graph TD
-    UP["From an upper-layer protocol:<br/>data and destination address"] --> HA["Header-adding module"]
-    HA -->|"IP packet"| PR["Processing module"]
-    DLIN["From the data link layer"] -->|"IP packet"| PR
-    PR -->|"for this host"| RA["Reassembly module"]
-    RT[("Routing table")] -.-> FW
-    PR -->|"to be forwarded"| FW["Forwarding module"]
-    FW -->|"IP packet, next hop, interface"| FR["Fragmentation module"]
-    MT[("MTU table")] -.-> FR
-    FR -->|"IP packet, next hop"| DLOUT["To the data link layer"]
-    RTB[("Reassembly table")] -.-> RA
-    RA -->|"data"| UPOUT["To an upper-layer protocol"]
-```
-
-*Figure 26. Components of a hypothetical IP package*
-
-The package receives a packet either from the data link layer or from a higher-level protocol. A packet from an upper-layer protocol is delivered to the data link layer for transmission, unless it carries a loopback address of the form 127.X.Y.Z (Chapter 12). A packet from the data link layer is either delivered to the data link layer again for forwarding (in a router) or delivered to a higher-level protocol if its destination address is an address of this station. There are several queues to and from the data link layer, because a router is connected to several networks.
-
-### 7.2 Header-Adding and Processing Modules
-
-The **header-adding module** receives data from an upper-layer protocol together with the destination IP address and encapsulates the data in an IP datagram by adding the header.
-
-```text
-1  IP_Adding_Module (data, destination_address)
-2  {
-3      Encapsulate data in an IP datagram
-4      Calculate checksum and insert it in the checksum field
-5      Send data to the corresponding queue
-6      Return
-7  }
-```
-
-The **processing module** is the heart of the package. It receives a datagram from an interface or from the header-adding module and treats both cases the same way, since a datagram must be processed and routed regardless of where it comes from.
-
-```text
-1  IP_Processing_Module (Datagram)
-2  {
-3      Remove one datagram from one of the input queues.
-4      If (destination address matches a local address)
-5      {
-6          Send the datagram to the reassembly module.
-7          Return.
-8      }
-9      If (machine is a router)
-10     {
-11         Decrement TTL.
-12     }
-13     If (TTL less than or equal to zero)
-14     {
-15         Discard the datagram.
-16         Send an ICMP error message.
-17         Return.
-18     }
-19     Send the datagram to the forwarding module.
-20     Return.
-21 }
-```
-
-The module first checks whether the datagram has reached its final destination (lines 4 to 8); if so, it passes the datagram to the reassembly module. If the node is a router, it decrements TTL (lines 9 to 12). If TTL is then less than or equal to zero, it discards the datagram and sends an ICMP message to the original sender (lines 13 to 18). Otherwise it passes the datagram to the forwarding module (line 19).
-
-### 7.3 Queues, Tables, and the Forwarding Module
-
-- **Queues.** Input queues store datagrams coming from the data link layer or from upper-layer protocols, and output queues store datagrams going to them. The processing module removes datagrams from the input queues, and the fragmentation and reassembly modules add datagrams to the output queues.
-- **Routing table.** The forwarding module uses it to determine the next-hop address of a packet (Chapter 13 calls it the forwarding table).
-- **Forwarding module.** It receives a packet to be forwarded from the processing module, finds the IP address of the next station and the number of the interface through which the packet must be sent (Chapter 13), and passes the packet with this information to the fragmentation module.
-- **MTU table.** The fragmentation module uses it to find the MTU of an interface. It can have just two columns, interface and MTU.
-
-### 7.4 Fragmentation Module
-
-The **fragmentation module** receives from the forwarding module an IP datagram, the IP address of the next station (the final destination in a direct delivery or the next router in an indirect delivery), and the outgoing interface number. It consults the MTU table for that interface. If the datagram is larger than the MTU, the module fragments it, adds a header to each fragment, and sends the fragments to the ARP package (Chapter 19) for address resolution and delivery.
-
-```text
-1  IP_Fragmentation_Module (datagram)
-2  {
-3      Extract the size of datagram
-4      If (size > MTU of the corresponding network)
-5      {
-6          If (D bit is set)
-7          {
-8              Discard datagram
-9              Send an ICMP error message
-10             return
-11         }
-12         Else
-13         {
-14             Calculate maximum size
-15             Divide the segment into fragments
-16             Add header to each fragment
-17             Add required options to each fragment
-18             Send fragment
-19             return
-20         }
-21     }
-22     Else
-23     {
-24         Send the datagram
-25     }
-26     Return.
-27 }
-```
-
-Line 6 implements the DF bit of Section 3.3, line 14 computes the largest data size that is a multiple of 8 and fits the MTU (Section 3.6), and line 17 copies the options whose copy bit requires it (Section 4.1).
-
-### 7.5 Reassembly Table and Reassembly Module
-
-The **reassembly table** has five fields for each datagram being reassembled.
-
-| Field | Meaning |
-|:--|:--|
-| State (St.) | FREE or IN-USE |
-| Source address (S. A.) | Source IP address of the datagram |
-| Datagram ID (D. I.) | Number that uniquely defines a datagram and all of its fragments |
-| Time-out (T. O.) | Predetermined time within which all fragments must arrive |
-| Fragments (F.) | Pointer to a linked list of the fragments received so far |
-
-*Table 16. Fields of the reassembly table*
-
-The **reassembly module** receives from the processing module the fragments that have arrived at their final destination. It treats an unfragmented datagram as a datagram with a single fragment. IP is connectionless, so fragments may arrive out of order and fragments of different datagrams may be intermixed. The module finds the datagram to which each fragment belongs, orders the fragments of each datagram, and reassembles a datagram when all its fragments have arrived. If the time-out expires while a fragment is missing, it discards the fragments.
-
-```text
-1  IP_Reassembly_Module (datagram)
-2  {
-3      If (offset value = 0 AND M = 0)
-4      {
-5          Send datagram to the appropriate queue
-6          Return
-7      }
-8      Search the reassembly table for the entry
-9      If (entry not found)
-10     {
-11         Create a new entry
-12     }
-13     Insert datagram into the linked list
-14     If (all fragments have arrived)
-15     {
-16         Reassemble the fragment
-17         Deliver the fragment to upper-layer protocol
-18         return
-19     }
-20     Else
-21     {
-22         If (time-out expired)
-23         {
-24             Discard all fragments
-25             Send an ICMP error message
-26         }
-27     }
-28     Return.
-29 }
-```
-
-Line 3 recognizes an unfragmented datagram by the first row of Table 9 and delivers it at once. The entry searched in line 8 is identified by the pair of source address and datagram ID, which is exactly the pair that Section 3.3 requires to be unique.
-
----
-
-<br>
-
 ## Concept Applications
 
 **True/False Check:**
@@ -1155,7 +986,6 @@ Line 3 recognizes an unfragmented datagram by the first row of Table 9 and deliv
 | Timestamp | Routers record times in milliseconds since midnight UT, with or without their addresses according to the flags. |
 | Checksum | It is the one's complement of the one's complement sum of the header words, covers only the header, and is recalculated at each router. |
 | Security | IP is open to sniffing, modification, and spoofing, which IPsec counters with encryption, integrity, and origin authentication. |
-| IP package | Header-adding, processing, forwarding, fragmentation, and reassembly modules cooperate through queues and three tables. |
 
 ---
 

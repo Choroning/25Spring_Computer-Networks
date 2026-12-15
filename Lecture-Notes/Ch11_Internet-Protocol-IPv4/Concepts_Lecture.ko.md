@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-18
+> **최종 수정일:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 7
 
@@ -12,7 +12,6 @@
 > 3. 주어진 MTU에 대해 데이터그램의 단편을 계산하고 각 단편의 오프셋, 전체 길이, 플래그 값을 구할 수 있다
 > 4. 경로 기록, 소스 라우팅, 타임스탬프 옵션의 형식과 라우터 동작을 설명할 수 있다
 > 5. IPv4 헤더 체크섬을 1의 보수 산술로 계산하고 검증할 수 있다
-> 6. IP 패키지의 모듈들이 협력하여 데이터그램을 처리하는 방식을 설명할 수 있다
 
 ---
 
@@ -55,12 +54,6 @@
   - [5.3 IP 헤더의 체크섬](#53-ip-헤더의-체크섬)
   - [5.4 계산 예](#54-계산-예)
 - [6. IP의 보안](#6-ip의-보안)
-- [7. IP 패키지](#7-ip-패키지)
-  - [7.1 구성 요소](#71-구성-요소)
-  - [7.2 헤더 추가 모듈과 처리 모듈](#72-헤더-추가-모듈과-처리-모듈)
-  - [7.3 큐, 테이블, 포워딩 모듈](#73-큐-테이블-포워딩-모듈)
-  - [7.4 단편화 모듈](#74-단편화-모듈)
-  - [7.5 재조립 테이블과 재조립 모듈](#75-재조립-테이블과-재조립-모듈)
 - [개념 적용](#개념-적용)
 - [요약](#요약)
 - [점검 문제](#점검-문제)
@@ -450,6 +443,8 @@ Forouzan은 이를 maximum transfer unit, Kurose는 maximum transmission unit이
 2. 첫째 단편의 데이터 길이를 8로 나누면 둘째 단편의 오프셋이 된다.
 3. 첫째와 둘째 단편의 데이터 길이 합을 8로 나누면 셋째 단편의 오프셋이 된다.
 4. 이 과정을 계속하며, 마지막 단편의 M 비트는 0이다.
+
+목적지는 단편들이 정해진 시간 안에 모두 도착하기를 기다린다. 그 시간이 지나도록 빠진 단편이 있으면 받은 단편을 모두 버리고 송신지에 ICMP 시간 초과 메시지를 보낸다(16장).
 
 ### 3.5 받은 단편의 해석
 
@@ -952,170 +947,6 @@ IPv4는 인터넷 전체와 마찬가지로 사용자들이 서로 믿던 시절
 
 <br>
 
-## 7. IP 패키지
-
-### 7.1 구성 요소
-
-단순화한 가상의 IP 패키지를 보면 이 장의 개념들이 어떻게 맞물리는지 알 수 있다. 단순하게 만들기 위해 이 패키지는 옵션 처리를 생략하고 효율을 희생한다. 패키지는 헤더 추가 모듈, 처리 모듈, 포워딩 모듈, 단편화 모듈, 재조립 모듈, 라우팅 테이블, MTU 테이블, 재조립 테이블의 여덟 구성 요소로 이루어지며, 입력 큐와 출력 큐도 가진다.
-
-```mermaid
-graph TD
-    UP["상위 계층 프로토콜에서:<br/>데이터와 목적지 주소"] --> HA["헤더 추가 모듈"]
-    HA -->|"IP 패킷"| PR["처리 모듈"]
-    DLIN["데이터 링크 계층에서"] -->|"IP 패킷"| PR
-    PR -->|"이 호스트로 온 것"| RA["재조립 모듈"]
-    RT[("라우팅 테이블")] -.-> FW
-    PR -->|"포워딩할 것"| FW["포워딩 모듈"]
-    FW -->|"IP 패킷, 다음 홉, 인터페이스"| FR["단편화 모듈"]
-    MT[("MTU 테이블")] -.-> FR
-    FR -->|"IP 패킷, 다음 홉"| DLOUT["데이터 링크 계층으로"]
-    RTB[("재조립 테이블")] -.-> RA
-    RA -->|"데이터"| UPOUT["상위 계층 프로토콜로"]
-```
-
-*그림 26. 가상 IP 패키지의 구성 요소*
-
-패키지는 데이터 링크 계층이나 상위 프로토콜에서 패킷을 받는다. 상위 계층 프로토콜에서 온 패킷은 127.X.Y.Z 형태의 루프백 주소(12장)를 가지지 않는 한 전송을 위해 데이터 링크 계층으로 넘긴다. 데이터 링크 계층에서 온 패킷은 (라우터에서) 포워딩을 위해 다시 데이터 링크 계층으로 넘기거나, 목적지 주소가 이 스테이션의 주소이면 상위 프로토콜로 넘긴다. 라우터는 여러 네트워크에 연결되어 있으므로 데이터 링크 계층과 주고받는 큐가 여러 개이다.
-
-### 7.2 헤더 추가 모듈과 처리 모듈
-
-**헤더 추가 모듈(header-adding module)** 은 상위 계층 프로토콜에서 데이터와 목적지 IP 주소를 받아, 헤더를 붙여 데이터를 IP 데이터그램으로 캡슐화한다.
-
-```text
-1  IP_Adding_Module (data, destination_address)
-2  {
-3      Encapsulate data in an IP datagram
-4      Calculate checksum and insert it in the checksum field
-5      Send data to the corresponding queue
-6      Return
-7  }
-```
-
-**처리 모듈(processing module)** 은 패키지의 심장이다. 인터페이스나 헤더 추가 모듈에서 데이터그램을 받으며, 데이터그램은 어디서 왔든 처리되고 라우팅되어야 하므로 두 경우를 똑같이 다룬다.
-
-```text
-1  IP_Processing_Module (Datagram)
-2  {
-3      Remove one datagram from one of the input queues.
-4      If (destination address matches a local address)
-5      {
-6          Send the datagram to the reassembly module.
-7          Return.
-8      }
-9      If (machine is a router)
-10     {
-11         Decrement TTL.
-12     }
-13     If (TTL less than or equal to zero)
-14     {
-15         Discard the datagram.
-16         Send an ICMP error message.
-17         Return.
-18     }
-19     Send the datagram to the forwarding module.
-20     Return.
-21 }
-```
-
-이 모듈은 먼저 데이터그램이 최종 목적지에 도착했는지 검사하고(4\~8행), 그렇다면 재조립 모듈로 넘긴다. 노드가 라우터이면 TTL을 줄인다(9\~12행). 그 결과 TTL이 0 이하이면 데이터그램을 버리고 원래 송신자에게 ICMP 메시지를 보낸다(13\~18행). 그렇지 않으면 데이터그램을 포워딩 모듈로 넘긴다(19행).
-
-### 7.3 큐, 테이블, 포워딩 모듈
-
-- **큐.** 입력 큐는 데이터 링크 계층이나 상위 계층 프로토콜에서 온 데이터그램을, 출력 큐는 그쪽으로 갈 데이터그램을 저장한다. 처리 모듈은 입력 큐에서 데이터그램을 꺼내고, 단편화 모듈과 재조립 모듈은 출력 큐에 데이터그램을 넣는다.
-- **라우팅 테이블.** 포워딩 모듈이 패킷의 다음 홉 주소를 정하는 데 쓴다(13장은 이를 포워딩 테이블이라고 부른다).
-- **포워딩 모듈.** 처리 모듈로부터 포워딩할 패킷을 받아, 다음 스테이션의 IP 주소와 패킷을 내보낼 인터페이스 번호를 찾고(13장), 이 정보와 함께 패킷을 단편화 모듈에 넘긴다.
-- **MTU 테이블.** 단편화 모듈이 인터페이스의 MTU를 찾는 데 쓴다. 인터페이스와 MTU의 두 열만 있으면 된다.
-
-### 7.4 단편화 모듈
-
-**단편화 모듈(fragmentation module)** 은 포워딩 모듈로부터 IP 데이터그램, 다음 스테이션의 IP 주소(직접 전달이면 최종 목적지, 간접 전달이면 다음 라우터), 출력 인터페이스 번호를 받는다. 그 인터페이스의 MTU를 MTU 테이블에서 찾는다. 데이터그램이 MTU보다 크면 이를 단편화하여 각 단편에 헤더를 붙이고, 주소 결정과 전달을 위해 단편들을 ARP 패키지(19장)로 보낸다.
-
-```text
-1  IP_Fragmentation_Module (datagram)
-2  {
-3      Extract the size of datagram
-4      If (size > MTU of the corresponding network)
-5      {
-6          If (D bit is set)
-7          {
-8              Discard datagram
-9              Send an ICMP error message
-10             return
-11         }
-12         Else
-13         {
-14             Calculate maximum size
-15             Divide the segment into fragments
-16             Add header to each fragment
-17             Add required options to each fragment
-18             Send fragment
-19             return
-20         }
-21     }
-22     Else
-23     {
-24         Send the datagram
-25     }
-26     Return.
-27 }
-```
-
-6행은 3.3절의 DF 비트를 구현하고, 14행은 MTU에 맞는 8의 배수 데이터 크기 가운데 가장 큰 값을 계산하며(3.6절), 17행은 복사 비트가 요구하는 옵션을 복사한다(4.1절).
-
-### 7.5 재조립 테이블과 재조립 모듈
-
-**재조립 테이블(reassembly table)** 은 재조립 중인 데이터그램마다 다섯 필드를 가진다.
-
-| 필드 | 의미 |
-|:--|:--|
-| 상태 (St.) | FREE 또는 IN-USE |
-| 송신지 주소 (S. A.) | 데이터그램의 송신지 IP 주소 |
-| 데이터그램 ID (D. I.) | 데이터그램과 그 모든 단편을 유일하게 정의하는 번호 |
-| 타임아웃 (T. O.) | 모든 단편이 도착해야 하는 미리 정한 시간 |
-| 단편 (F.) | 지금까지 받은 단편들의 연결 리스트를 가리키는 포인터 |
-
-*표 16. 재조립 테이블의 필드*
-
-**재조립 모듈(reassembly module)** 은 처리 모듈로부터 최종 목적지에 도착한 단편들을 받는다. 단편화되지 않은 데이터그램은 단편이 하나뿐인 데이터그램으로 취급한다. IP는 비연결형이므로 단편들이 순서가 바뀌어 도착할 수 있고, 서로 다른 데이터그램의 단편이 섞일 수 있다. 이 모듈은 각 단편이 속한 데이터그램을 찾고, 각 데이터그램의 단편을 정렬하며, 모든 단편이 도착하면 데이터그램을 재조립한다. 단편이 빠진 채 타임아웃이 만료되면 단편들을 버린다.
-
-```text
-1  IP_Reassembly_Module (datagram)
-2  {
-3      If (offset value = 0 AND M = 0)
-4      {
-5          Send datagram to the appropriate queue
-6          Return
-7      }
-8      Search the reassembly table for the entry
-9      If (entry not found)
-10     {
-11         Create a new entry
-12     }
-13     Insert datagram into the linked list
-14     If (all fragments have arrived)
-15     {
-16         Reassemble the fragment
-17         Deliver the fragment to upper-layer protocol
-18         return
-19     }
-20     Else
-21     {
-22         If (time-out expired)
-23         {
-24             Discard all fragments
-25             Send an ICMP error message
-26         }
-27     }
-28     Return.
-29 }
-```
-
-3행은 표 9의 첫 행으로 단편화되지 않은 데이터그램을 알아보고 곧바로 전달한다. 8행에서 찾는 항목은 송신지 주소와 데이터그램 ID의 쌍으로 식별되며, 이 쌍이 바로 3.3절에서 유일해야 한다고 한 쌍이다.
-
----
-
-<br>
-
 ## 개념 적용
 
 **T/F 점검:**
@@ -1155,7 +986,6 @@ graph TD
 | 타임스탬프 | 라우터가 세계시 자정부터의 밀리초로 시각을 기록하며, 플래그에 따라 주소도 함께 기록한다. |
 | 체크섬 | 헤더 워드들의 1의 보수 합의 1의 보수이며, 헤더만 다루고 라우터마다 다시 계산한다. |
 | 보안 | IP는 스니핑, 변조, 스푸핑에 노출되며, IPsec이 암호화, 무결성, 출처 인증으로 이에 대응한다. |
-| IP 패키지 | 헤더 추가, 처리, 포워딩, 단편화, 재조립 모듈이 큐와 세 테이블을 통해 협력한다. |
 
 ---
 
