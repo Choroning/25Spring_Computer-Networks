@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 6; TCP/IP Protocol Suite, Forouzan, Ch 3, 6, 7
 
@@ -61,6 +61,7 @@
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -80,6 +81,8 @@ A **wide area network (WAN)** is a network that covers a large area such as a ci
 
 - **Point-to-point WAN:** It connects two remote devices using a line leased from a public network such as the telephone network. Traditional modems, DSL lines, cable modems, T lines, and SONET belong here. 56K modems, DSL, and cable modems are access networks that connect subscribers to the Internet and are covered in Chapter 1; this chapter covers T lines, SONET, and PPP, the data link protocol for point-to-point links.
 - **Switched WAN:** It covers a large area such as a state or a country and provides access to users at several points. Inside the network there is a mesh of point-to-point networks that connects switches, and the switches, as multiport connectors, connect several inputs and outputs. The backbone networks of the Internet are usually switched WANs. X.25, Frame Relay, and ATM belong here.
+
+> **Note:** **WAN services moved onto packet-switched networks.** RFC 3916 (September 2004) records that service providers sought to consolidate several service types onto one networking technology and needed a way to keep offering Frame Relay, ATM, and TDM private-line services over IP-optimized core networks [1]. That way is the **pseudowire**. RFC 3985 (March 2005) defines an architecture that emulates Frame Relay, ATM, Ethernet, TDM, and SONET/SDH services over packet-switched networks using IP or MPLS [2]. TDM here means time-division multiplexed lines such as T lines. The work of the T lines, SONET, Frame Relay, and ATM of this chapter can therefore be taken over by a packet-switched network such as the MPLS network of Section 6. The principle of Section 4.1, forwarding by a connection identifier, remains in MPLS label switching.
 
 ### 1.3 WANs inside the Internet
 
@@ -107,7 +110,7 @@ In other words, many links of the Internet are not newly laid dedicated lines bu
 
 > **Definition:** A **T-1 line** is a digital telephone carrier designed to time-division multiplex 24 digitized voice channels, with a data rate of 1.544 Mbps.
 
-**T lines** are standard digital telephone carriers originally designed to multiplex digitized voice channels. Today they are also used to carry data from a residence or an organization to the Internet, or as physical links between the nodes of a switched WAN. They are commercially available at two data rates, T-1 and T-3.
+**T lines** are standard digital telephone carriers originally designed to multiplex digitized voice channels. They later also came to carry data from a residence or an organization to the Internet, or to serve as physical links between the nodes of a switched WAN. They are commercially available at two data rates, T-1 and T-3.
 
 | Line | Rate (Mbps) |
 |:-----|:-----|
@@ -271,7 +274,7 @@ X.25 was used as a WAN to carry IP packets from one part of the Internet to anot
 
 Frame Relay has the following advantages over X.25.
 
-- **High data rate:** It was originally designed to provide 1.544 Mbps, equivalent to a T-1 line, but most implementations today can handle up to 44.736 Mbps, equivalent to a T-3 line.
+- **High data rate:** It was originally designed to provide 1.544 Mbps, equivalent to a T-1 line, but most later implementations could handle up to 44.736 Mbps, equivalent to a T-3 line.
 - **Low cost (mesh connectivity):** Several virtual circuits are carried over one physical access link, so a user can be connected to several destinations in a mesh without laying a dedicated line between every pair.
 - **Bursty data and bandwidth on demand:** Some services offered by WAN providers assume that the user needs a fixed rate. A T-1 line is designed for a user who uses 1.544 Mbps consistently, so it does not suit users who send **bursty data**, whose rate is not fixed. For example, if a user sends at 6 Mbps for 2 seconds, 0 Mbps for 7 seconds, and 3.44 Mbps for 1 second, the total over 10 seconds is 6 × 2 + 0 × 7 + 3.44 × 1 = 15.44 Mb, so the average rate is still 1.544 Mbps. A T-1 line, however, is designed for fixed-rate data and cannot meet such a demand. Bursty data require **bandwidth on demand**, with different bandwidth allocations at different times. Frame Relay guarantees the user an average rate that can be exceeded when needed.
 - **Less overhead due to improved transmission media:** The quality of transmission media, especially optical media, has improved greatly and errors have become rare, so there is no need for a WAN that spends time and resources checking and double-checking potential errors. Frame Relay performs no error checking and requires no acknowledgment at the data link layer. All error checking is left to the network-layer and transport-layer protocols that use Frame Relay's service.
@@ -908,3 +911,12 @@ Detailed as this example may seem, it omits several protocols that one would enc
    The amount sent is 6 × 2 + 0 × 7 + 3.44 × 1 = 15.44 Mb, so the average rate is 15.44 / 10 = 1.544 Mbps, the same as a T-1 line. However, a T-1 line is designed for fixed-rate use at a steady 1.544 Mbps, so it cannot meet the demand at the moments when traffic bursts to 6 Mbps. Frame Relay provides bandwidth on demand, guaranteeing an average rate that can be exceeded when needed, so it suits bursty data.
 
    </details>
+
+---
+
+<br>
+
+## References
+
+1. X. Xiao, Ed., D. McPherson, Ed., and P. Pate, Ed., "Requirements for Pseudo-Wire Emulation Edge-to-Edge (PWE3)," RFC 3916, Sep. 2004. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3916
+2. S. Bryant, Ed., and P. Pate, Ed., "Pseudo Wire Emulation Edge-to-Edge (PWE3) Architecture," RFC 3985, Mar. 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3985
