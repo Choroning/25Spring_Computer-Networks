@@ -2,17 +2,17 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 7; TCP/IP Protocol Suite, Forouzan, Ch 10
 
 > **Learning Objectives:**
-> 1. Explain the architecture and main components of 2G, 3G, and 4G cellular networks
-> 2. Explain the degrees of mobility from the network layer's point of view and the concepts of home network, foreign network, and care-of address
-> 3. Compare indirect and direct routing of datagrams to a mobile node
-> 4. Explain the agent discovery, registration, and data transfer phases of Mobile IP and its inefficiencies
-> 5. Explain how GSM routes calls to a mobile user, how handoffs work, and the role of the anchor MSC
-> 6. Explain the impact of wireless links and mobility on higher-layer protocols such as TCP
+> 1. Explain the components of 4G LTE (eNodeB, MME, S-GW, P-GW, HSS) and its all-IP core against the background of the 2G and 3G architectures
+> 2. Trace, with addresses and TEIDs, how EPS bearers and GTP tunnels carry a UE's datagrams
+> 3. Explain 5G NR, the service-based core (AMF, SMF, UPF), network slices, and the NSA and SA deployment options
+> 4. Explain the concepts of home network, foreign network, and care-of address, and compare indirect and direct routing
+> 5. Explain the agent discovery, registration, and data transfer phases of Mobile IP and its inefficiencies
+> 6. Explain the LTE attach procedure and the handoff between base stations step by step, and explain the impact of wireless links and mobility on TCP
 
 ---
 
@@ -20,9 +20,11 @@
 
 - [1. Cellular Internet Access](#1-cellular-internet-access)
   - [1.1 Generations of Cellular Technology](#11-generations-of-cellular-technology)
-  - [1.2 2G Architecture: Voice Connections to the Telephone Network](#12-2g-architecture-voice-connections-to-the-telephone-network)
-  - [1.3 3G Cellular Data Networks](#13-3g-cellular-data-networks)
-  - [1.4 4G LTE](#14-4g-lte)
+  - [1.2 2G and 3G: An Architecture That Started from the Telephone Network](#12-2g-and-3g-an-architecture-that-started-from-the-telephone-network)
+  - [1.3 The 4G LTE Architecture](#13-the-4g-lte-architecture)
+  - [1.4 Bearers and GTP Tunnels](#14-bearers-and-gtp-tunnels)
+  - [1.5 The LTE Radio Access Network](#15-the-lte-radio-access-network)
+  - [1.6 5G: NR and the Service-Based Core](#16-5g-nr-and-the-service-based-core)
 - [2. Principles of Mobility Management](#2-principles-of-mobility-management)
   - [2.1 Degrees of Mobility](#21-degrees-of-mobility)
   - [2.2 Home Networks and Foreign Networks](#22-home-networks-and-foreign-networks)
@@ -37,15 +39,16 @@
   - [4.4 Data Transfer](#44-data-transfer)
   - [4.5 Inefficiency in Mobile IP](#45-inefficiency-in-mobile-ip)
 - [5. Managing Mobility in Cellular Networks](#5-managing-mobility-in-cellular-networks)
-  - [5.1 HLR and VLR](#51-hlr-and-vlr)
-  - [5.2 Routing Calls to a Mobile User](#52-routing-calls-to-a-mobile-user)
-  - [5.3 Handoffs in GSM](#53-handoffs-in-gsm)
-  - [5.4 The Anchor MSC](#54-the-anchor-msc)
-  - [5.5 GSM versus Mobile IP](#55-gsm-versus-mobile-ip)
+  - [5.1 The LTE Attach Procedure](#51-the-lte-attach-procedure)
+  - [5.2 Idle UEs and Paging](#52-idle-ues-and-paging)
+  - [5.3 Handoff between Base Stations](#53-handoff-between-base-stations)
+  - [5.4 Call Routing and the Anchor MSC in GSM](#54-call-routing-and-the-anchor-msc-in-gsm)
+  - [5.5 Mobile IP, GSM, and LTE Compared](#55-mobile-ip-gsm-and-lte-compared)
 - [6. Impact of Wireless and Mobility on Higher Layers](#6-impact-of-wireless-and-mobility-on-higher-layers)
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -53,122 +56,117 @@
 
 ## 1. Cellular Internet Access
 
-The WiFi hotspots of Chapter 22 usually cover only a small area, between 10 and 100 meters in diameter. A natural way to provide wireless Internet access where no hotspot is available is to extend the cellular telephone networks found throughout the world so that they support wireless Internet access as well as voice telephony. Ideally, such access would be reasonably fast and would provide seamless mobility, letting users keep their TCP sessions while traveling on a bus or a train. This chapter gives a brief, high-level view of the wireless first hop and of the network that connects it to the telephone network or the Internet.
+The WiFi hotspots of Chapter 22 usually cover only a small area, between 10 and 100 meters in diameter. A cellular network covers a wide area and provides mobility that keeps a TCP connection alive while the user travels by bus or train. This section centers on the architectures of 4G LTE and 5G, and looks at 2G and 3G briefly as the background from which those architectures came.
 
 ### 1.1 Generations of Cellular Technology
 
-Cellular technology is often classified into several **generations**.
+> **Definition:** A **cell** is one of the geographic coverage areas into which the region covered by a cellular network is partitioned, and it has one base station that exchanges signals with the mobile devices in it.
 
-| Generation | Features |
-|:-----|:-----|
-| 1G | Analog FDMA systems designed exclusively for voice; now almost extinct, replaced by digital 2G |
-| 2G | Digital systems originally designed for voice; later extended (2.5G) to support data (Internet) as well as voice |
-| 3G | Support voice and data, with an emphasis on data capabilities and faster radio access links |
-| 4G | Based on LTE technology, providing integrated voice and data at multi-megabit speeds over an all-IP core network |
+> **Definition:** A **base station** is the device that exchanges radio signals with the mobile devices in a cell and connects them to the operator's wired network.
+
+The term **cellular** comes from the fact that the region covered by the network is partitioned into cells, usually drawn as hexagons. The operator's wired network behind the base stations, which handles user authentication, mobility management, and the connection to external networks, is called the **core network**. Cellular technology is classified into **generations** by its radio access method and the architecture of its core network.
+
+| Generation | Representative standard | Characteristics |
+|:-----|:-----|:-----|
+| 1G | Analog systems | Analog FDMA systems for voice only |
+| 2G | GSM | Digital voice system; a data service (GPRS) was added later |
+| 3G | UMTS | Voice carried by a circuit-switched core, data by a separate packet-switched core |
+| 4G | LTE | An all-IP core that carries both voice and data in IP datagrams |
+| 5G | NR, 5GC | A new radio access technology and a service-based core, defined from 3GPP Release 15 [1] |
 
 *Table 1. Generations of cellular technology*
 
-This chapter uses the terminology of the **GSM (Global System for Mobile Communications)** standards to describe cellular network architecture. In the 1980s, Europeans recognized the need for a pan-European digital cellular telephony system to replace the numerous incompatible analog cellular systems, which led to the GSM standard. GSM was deployed with great success in Europe in the early 1990s and has since become the dominant technology of the cellular telephone world.
+The standards from 3G onward are developed by the **3rd Generation Partnership Project (3GPP)**.
 
-### 1.2 2G Architecture: Voice Connections to the Telephone Network
+### 1.2 2G and 3G: An Architecture That Started from the Telephone Network
 
-> **Definition:** A **cell** is one geographic coverage area into which the region of a cellular network is partitioned, containing one base transceiver station that exchanges signals with the mobile stations in it.
+2G **GSM (Global System for Mobile Communications)** is a network for voice calls. The **mobile switching center (MSC)** handles user authorization, call setup, and handoff, and a gateway MSC connects the operator's network to the public telephone network. It uses circuit switching (Chapter 1), which reserves resources along the path for each call, and the radio segment combines FDM and TDM (Chapter 18) to carry eight calls in each 200 kHz frequency band.
 
-The term **cellular** comes from the fact that the region covered by a cellular network is partitioned into a number of cells, usually drawn as hexagons.
+3G **UMTS (Universal Mobile Telecommunications Service)** left the existing voice core untouched and added a packet-switched core beside it for Internet access. A radio network controller (RNC) controls the base stations (Node Bs) and sends voice to the MSC and data to the SGSN (Serving GPRS Support Node). The SGSN exchanges datagrams with the GGSN (Gateway GPRS Support Node), the gateway that meets the Internet.
 
-> **Definition:** A **base transceiver station (BTS)** is the GSM base station that transmits signals to and receives signals from the mobile stations in its cell.
+In this architecture, the operator must run two core networks, and voice still occupies a circuit for each call. 4G removed the voice core and merged the core into a single IP network.
 
-The coverage area of a cell depends on many factors, including the transmitting power of the BTS, the transmitting power of the user devices, obstructing buildings in the cell, and the height of the base station antennas. Figures show the BTS in the middle of the cell, but many systems today place the BTS at the corner where three cells meet, so that one BTS with directional antennas serves three cells.
+### 1.3 The 4G LTE Architecture
 
-```mermaid
-graph LR
-    subgraph BSS1["Base station subsystem (BSS)"]
-        BTS1["BTS"] --- BSC1["BSC"]
-        BTS2["BTS"] --- BSC1
-    end
-    subgraph BSS2["Base station subsystem (BSS)"]
-        BTS3["BTS"] --- BSC2["BSC"]
-        BTS4["BTS"] --- BSC2
-    end
-    MS1(("Mobile station")) -. radio .- BTS1
-    MS2(("Mobile station")) -. radio .- BTS3
-    BSC1 --- MSC["MSC"]
-    BSC2 --- MSC
-    MSC --- GMSC["Gateway MSC"]
-    GMSC --- PSTN["Public telephone network"]
-```
+The 3GPP 4G standard **LTE (Long-Term Evolution)** changed two things from 3G. It made the core network a single IP network, and it redesigned the radio access network (Section 1.5).
 
-*Figure 1. Components of the GSM 2G cellular network architecture*
+> **Definition:** **UE (user equipment)** is the 3GPP term for a user device, such as a smartphone, that attaches to a cellular network.
 
-- **Air interface:** The GSM 2G standard uses combined FDM and TDM for the air interface. Pure FDM partitions the channel into frequency bands with one call per band, and pure TDM partitions time into frames and slots with one slot per call (Chapters 1 and 18). Combined FDM/TDM partitions the channel into frequency sub-bands and, within each sub-band, partitions time into frames and slots. If the channel is partitioned into F sub-bands and time into T slots, the channel can support $`F \times T`$ simultaneous calls. GSM uses 200 kHz frequency bands, each supporting eight TDM calls. GSM encodes speech at 13 kbps and 12.2 kbps. The cable access network of Chapter 18 also combines FDM and TDM.
-- **Base station controller (BSC):** It typically serves several tens of BTSs. It allocates BTS radio channels to mobile subscribers, performs **paging** (finding the cell in which a mobile user resides), and performs handoffs of mobile users (Section 5.3). A BSC and the BTSs it controls together form a GSM **base station subsystem (BSS)**.
-- **Mobile switching center (MSC):** It plays the central role in user authorization and accounting (for example, determining whether a mobile device may connect to the cellular network), call establishment and teardown, and handoff. A single MSC typically contains up to five BSCs, giving about 200,000 subscribers per MSC. A provider's network has several MSCs, and the special MSCs that connect the provider's cellular network to the larger public telephone network are called **gateway MSCs**.
+> **Definition:** An **eNodeB** is the LTE base station, which allocates radio resources and decides handoffs by itself, without a separate controller such as the 3G RNC.
 
-> **Note:** The GSM BSS (base station subsystem) has the same acronym as the 802.11 BSS (basic service set) of Chapter 22, but it is a different concept.
-
-### 1.3 3G Cellular Data Networks
-
-To read e-mail, access the Web, use location-based services such as maps and restaurant recommendations, and watch streaming video while on the go, a smartphone must run a full TCP/IP protocol stack and connect to the Internet through the cellular data network. Cellular data standards are hard to sort out, because each generation brings new technologies and acronyms and no single official body sets the requirements for 2.5G, 3G, 3.5G, or 4G. This chapter covers the UMTS (Universal Mobile Telecommunications Service) 3G standards and the 4G standards developed by the **3GPP (3rd Generation Partnership Project)**.
+> **Definition:** The **EPC (Evolved Packet Core)** is the LTE core network, an all-IP network in which all components communicate over IP.
 
 ```mermaid
 graph LR
-    MS(("Mobile station")) -. radio .- NB["Base transceiver station (Node B)"]
-    NB --- RNC["Radio Network Controller (RNC)"]
-    RNC --- MSC["MSC (circuit-switched voice network)"]
-    MSC --- GMSC["Gateway MSC"] --- PSTN["Public telephone network"]
-    RNC --- SGSN["SGSN"]
-    SGSN --- GGSN["GGSN"] --- INET["Public Internet"]
-```
-
-*Figure 2. 3G system architecture*
-
-**3G core network:** The 3G core cellular data network connects radio access networks to the public Internet and interoperates with components of the existing cellular voice network, in particular the MSC. Given the considerable infrastructure and profitable services of the existing voice network, the designers of 3G data services left the existing GSM core voice network untouched and added data functionality in parallel with it. Integrating the new data services directly into the core of the existing voice network would have raised the same difficulties as integrating new (IPv6) and legacy (IPv4) technologies in the Internet (Chapter 24). The 3G core network has two kinds of nodes.
-
-- **SGSN (Serving GPRS Support Node):** It delivers datagrams to and from the mobile nodes in the radio access network to which it is attached. It interacts with the MSC of the area's voice network to provide user authorization and handoff, maintains location (cell) information about active mobile nodes, and forwards datagrams between mobile nodes in the radio access network and a GGSN. GPRS (Generalized Packet Radio Service) is an early cellular data service of 2G networks.
-- **GGSN (Gateway GPRS Support Node):** A gateway connecting multiple SGSNs to the larger Internet. It is the last piece of 3G infrastructure that a datagram originating at a mobile node encounters before entering the larger Internet. To the outside world, a GGSN looks like any other gateway router, and the mobility of the 3G nodes within its network is hidden behind it.
-
-**3G radio access network:** This is the wireless first-hop network that a 3G user sees. A **Radio Network Controller (RNC)** typically controls several cell base transceiver stations, similar to 2G base stations (called Node Bs in 3G UMTS). The RNC connects both to the circuit-switched cellular voice network through an MSC and to the packet-switched Internet through an SGSN. Thus, although 3G voice and data services use different core networks, they share a common first-hop and last-hop radio access network.
-
-A significant difference of 3G UMTS from 2G is that, instead of GSM's FDMA/TDMA scheme, it uses a CDMA technique (Chapter 22) called **DS-WCDMA (Direct Sequence Wideband CDMA)** within TDMA slots, and the TDMA slots are in turn available on multiple frequencies. This uses all three channel-sharing approaches of Chapter 18 and is similar to the approach of wired cable access networks (Chapter 18). The data service associated with the WCDMA specification is called **HSPA (High Speed Packet Access)** and promises downlink data rates of up to 14 Mbps.
-
-### 1.4 4G LTE
-
-The 4G **LTE (Long-Term Evolution)** standard put forward by the 3GPP has two important innovations over 3G: an all-IP core network and an enhanced radio access network.
-
-```mermaid
-graph LR
-    UE(("UE (user equipment)")) -. "LTE radio access network" .- ENB["eNodeB"]
-    ENB == "data plane (tunnel)" === SGW["S-GW"]
-    SGW == "data plane" === PGW["P-GW"]
+    UE(("UE")) -. "radio" .- ENB["eNodeB A"]
+    ENB -- "X2" --- ENB2["eNodeB B"]
+    ENB == "data plane (S1 tunnel)" === SGW["S-GW"]
+    SGW == "data plane (S5 tunnel)" === PGW["P-GW"]
     PGW --- INET["Internet"]
     ENB -- "control plane" --- MME["MME"]
     MME -- "control plane" --- HSS["HSS"]
     MME -- "control plane" --- SGW
 ```
 
-*Figure 3. 4G network architecture*
-
-The important observations about the 4G architecture are as follows.
-
-- **A unified, all-IP network architecture:** Unlike 3G, with separate components and paths for voice and data traffic, 4G carries both voice and data in IP datagrams between the wireless device (the **UE, User Equipment**, in 4G terms) and the packet gateway (P-GW) that connects the 4G edge network to the rest of the network. With 4G, the telephony roots of cellular networks have disappeared in favor of universal IP service.
-- **Separation of the data plane and control plane:** Like the data and control planes of the IP network layer (Chapter 10), the 4G architecture clearly separates the two planes.
-- **Separation of the radio access network and the all-IP core network:** IP datagrams carrying user data are forwarded between the UE and the gateway (P-GW) over a 4G-internal IP network, and control packets are exchanged over the same internal network among the 4G control service components.
-
-The principal components of the 4G architecture are as follows.
+*Figure 1. The LTE radio access network and the EPC*
 
 | Component | Role |
 |:-----|:-----|
-| eNodeB | The descendant of the 2G base station and the 3G RNC (Node B); in the data plane, it forwards datagrams between the UE (over the LTE radio access network) and the P-GW, encapsulating UE datagrams and tunneling them to the P-GW through the all-IP enhanced packet core (EPC); in the control plane, it handles registration and mobility signaling on behalf of the UE |
-| P-GW (Packet Data Network Gateway) | Allocates IP addresses to UEs and enforces quality of service (QoS); as a tunnel endpoint, it encapsulates and decapsulates datagrams to and from UEs |
-| S-GW (Serving Gateway) | The data-plane mobility anchor point; all UE traffic passes through it, and it also performs charging/billing and lawful traffic interception |
-| MME (Mobility Management Entity) | Performs connection and mobility management on behalf of the UEs in the cells it controls, receiving UE subscription information from the HSS |
-| HSS (Home Subscriber Server) | Contains UE information such as roaming access capabilities, QoS profiles, and authentication information, obtained from the UE's home cellular provider |
+| eNodeB | Allocates radio resources to UEs and relays a UE's datagrams over the tunnel to the S-GW. It connects directly to neighboring eNodeBs over the X2 interface [2] |
+| MME (Mobility Management Entity) | The center of the control plane. It handles UE authentication and authorization, location tracking and paging of idle UEs, selection of the S-GW and P-GW, and bearer setup [3]. User data does not pass through the MME |
+| S-GW (Serving Gateway) | The gateway where the tunnel from the eNodeB ends in the data plane. It is the mobility anchor that stays the same when the UE changes eNodeBs [3] |
+| P-GW (Packet Data Network Gateway) | The gateway that meets external packet data networks such as the Internet. It allocates the UE's IP address [3] |
+| HSS (Home Subscriber Server) | The subscriber database of the operator to which the UE subscribes. It holds authentication and subscription information and records the MME that is serving the UE |
 
-*Table 2. Principal components of the 4G architecture*
+*Table 2. Main components of the LTE architecture*
 
-The tunneling between the eNodeB and the P-GW is similar to tunneling IPv6 datagrams between two IPv6 endpoints through a network of IPv4 routers (Chapter 24). These tunnels may carry QoS guarantees. For example, a 4G network may guarantee that voice traffic experiences no more than 100 ms of delay between UE and P-GW and a packet loss rate below 1 percent, and that TCP traffic gets 300 ms and a packet loss rate below 0.0001 percent.
+Two points about this architecture deserve attention.
 
-**LTE radio access network:** On the downstream channel, LTE uses **orthogonal frequency division multiplexing (OFDM)**, a combination of frequency division multiplexing and time division multiplexing. The term orthogonal comes from the fact that the signals on different frequency channels are created so that they interfere very little with each other even when the channel frequencies are tightly spaced. In LTE, each active mobile node is allocated one or more 0.5 ms time slots on one or more channel frequencies. At each frequency, twenty 0.5 ms slots form a 10 ms frame.
+- **All-IP:** Both voice and data travel between the UE and the P-GW in IP datagrams. There is no circuit-switched core for voice.
+- **Separation of the data plane and the control plane:** As with the two planes of the IP network layer (Chapter 10), user data passes through the eNodeB, S-GW, and P-GW, and control signaling is handled by the MME and HSS. When more users exhaust the data forwarding capacity, only gateways need to be added, and when attach requests surge, only MMEs need to be added.
+
+### 1.4 Bearers and GTP Tunnels
+
+The IP address a UE receives belongs to an address block managed by the P-GW. The Internet therefore routes datagrams destined for the UE to the P-GW, whichever cell the UE is in. From the P-GW to the eNodeB where the UE is, datagrams are carried not by forwarding on the destination address but by tunnels (Chapter 24).
+
+> **Definition:** An **EPS bearer** is a set of traffic flows between a UE and a P-GW that receives the same quality-of-service treatment.
+
+> **Definition:** **GTP (GPRS Tunneling Protocol)** is the 3GPP tunneling protocol that attaches a GTP header to a user's IP datagram and wraps it again in UDP and IP to carry it between two nodes of a cellular network.
+
+> **Definition:** A **TEID (tunnel endpoint identifier)** is the value carried in the GTP header that the receiving node uses to tell which tunnel the packet belongs to.
+
+When a UE attaches to the network, one **default bearer** is created and kept for as long as the UE stays attached, and **dedicated bearers** are added for traffic that needs a different quality, such as voice [3]. One bearer is the concatenation of a radio bearer between the UE and the eNodeB, an S1 bearer between the eNodeB and the S-GW, and an S5 bearer between the S-GW and the P-GW [3]. The S1 and S5 bearers are GTP tunnels, and the eNodeB and the S-GW join the adjacent segments one to one.
+
+**Example.** A UE that received the address 10.20.0.7 from the P-GW is in the cell of eNodeB A (10.1.1.1). The address of the S-GW is 10.2.0.1 and that of the P-GW is 10.3.0.1. The server 203.0.113.5 on the Internet sends a 1,400-byte datagram to the UE.
+
+```text
+  (a) server -> P-GW, 1,400 bytes
+      [ IP 203.0.113.5 -> 10.20.0.7 | payload ]
+
+  (b) P-GW -> S-GW (S5 bearer), 1,436 bytes
+      [ IP 10.3.0.1 -> 10.2.0.1 | UDP 2152 | GTP TEID 0x2002 | IP 203.0.113.5 -> 10.20.0.7 | payload ]
+
+  (c) S-GW -> eNodeB A (S1 bearer), 1,436 bytes
+      [ IP 10.2.0.1 -> 10.1.1.1 | UDP 2152 | GTP TEID 0x5001 | IP 203.0.113.5 -> 10.20.0.7 | payload ]
+
+  (d) eNodeB A -> UE (radio bearer)
+      [ IP 203.0.113.5 -> 10.20.0.7 | payload ]
+```
+
+*Figure 2. A downlink datagram passing through two GTP tunnels*
+
+1. Datagram (a) from the server arrives at the P-GW according to its destination, 10.20.0.7.
+2. The P-GW finds the bearer this datagram belongs to and attaches a GTP header (TEID 0x2002), a UDP header (destination port 2152), and an outer IP header (destination S-GW) to the whole datagram to make (b). GTP uses UDP port 2152 and the GTP header is at least 8 bytes [4], so with a 20-byte IPv4 header without options and an 8-byte UDP header the size is 1,400 + 8 + 8 + 20 = 1,436 bytes.
+3. The S-GW identifies the bearer from TEID 0x2002, removes the outer headers, attaches new headers for the tunnel to eNodeB A (TEID 0x5001), and sends (c).
+4. eNodeB A sends the original datagram (d) to the UE over the radio bearer that corresponds to TEID 0x5001.
+
+The uplink passes through the UE, eNodeB A, S-GW, and P-GW in the reverse order, and the P-GW removes the tunnel headers and sends the original datagram out to the Internet.
+
+> **Caution:** **Outer-header addresses and TEIDs.** The routers of the EPC forward on the outer IP header only, so the UE's address 10.20.0.7 is not used to choose paths inside the EPC. Also, a TEID is chosen not by the sender but by the receiver, which tells it to its peer in a control-plane message [4]. In Figure 2, 0x5001 was chosen by eNodeB A and 0x2002 by the S-GW. What changes when the UE changes base stations is exactly the outer destination address and the TEID of (c) (Section 5.3).
+
+### 1.5 The LTE Radio Access Network
+
+The LTE downlink channel uses **orthogonal frequency division multiplexing (OFDM)** [2]. OFDM divides the channel into many closely spaced subcarriers whose signals are designed to interfere very little with one another (to be orthogonal). Time is divided into 10 ms frames and 0.5 ms slots within them, and the eNodeB allocates one or more slots on one or more frequencies to each active UE.
 
 ```text
   frequency
@@ -177,14 +175,64 @@ The tunneling between the eNodeB and the P-GW is similar to tunneling IPv6 datag
     f2 │    │    │ ## │    │    │ ## │    │    │ ...
     f1 │    │    │    │    │    │    │ ## │    │ ...
        └────┴────┴────┴────┴────┴────┴────┴────┴──► time (one cell = 0.5 ms)
-  ## : slots allocated to one mobile node (eight here)
+  ## : slots allocated to one UE (eight here)
 ```
 
-*Figure 4. Eight 0.5 ms slots allocated to one mobile node across four frequencies*
+*Figure 3. Eight 0.5 ms slots allocated to one UE over four frequencies*
 
-The more slots a mobile node is allocated, whether on the same frequency or on different frequencies, the higher the transmission rate it achieves. Slots can be reallocated among mobile nodes as often as once every millisecond, and the modulation scheme can also be changed to change the transmission rate, as in Figure 1 of Chapter 22. The LTE standard does not mandate which mobile nodes get which slots; the scheduling algorithms of the equipment vendor or network operator decide. **Opportunistic scheduling** matches the physical-layer protocol to the channel conditions between sender and receiver and chooses the receivers to which packets are sent according to channel conditions, making the best use of the wireless medium. User priorities and contracted levels of service can also be used in scheduling downstream packet transmissions. LTE-Advanced provides downstream bandwidths of hundreds of Mbps by allocating aggregated channels to a mobile node.
+The more slots a UE is allocated, the higher its transmission rate. Which UE receives a slot is not mandated by the standard but decided by the scheduling algorithm of the eNodeB, which can, for example, give slots to the UEs whose channel is good at that moment to raise the total throughput.
 
-> **Note:** Another 4G wireless technology, WiMAX (World Interoperability for Microwave Access), is a family of IEEE 802.16 standards (the wireless MAN working group of Chapter 20) that differs significantly from LTE and has not enjoyed LTE's widespread deployment.
+### 1.6 5G: NR and the Service-Based Core
+
+5G is the system defined from 3GPP Release 15 [1], and it consists of a new radio access technology and a new core network, the **5GC (5G Core)**.
+
+> **Definition:** **NR (New Radio)** is the radio access technology of 5G.
+
+> **Definition:** A **service-based architecture** is the architecture of the 5GC, in which a control-plane network function offers its functionality as services and other authorized network functions invoke those services.
+
+**NR.** The NR base station is called a **gNB**. NR also uses OFDM [5]. LTE uses a subcarrier spacing of 15 kHz as its basis [2], whereas NR can use several subcarrier spacings obtained by multiplying a reference spacing by an integer [5]. A wider subcarrier spacing shortens the duration of a symbol, the unit of signal sent at one time, so it suits high frequencies with wide bands and services that need short delay. The licensed bands range from 600 MHz to 39 GHz [1]. High frequencies offer wide bands, but their radio waves do not travel far, so cells become smaller.
+
+**5GC.** In the EPC, each fixed pair of nodes, such as the MME and the S-GW, had a dedicated interface. In the 5GC, the control-plane network functions interact only through service-based interfaces [6]. When one function is modified or scaled out, the users of its services need not change, so network functions are easy to deploy and scale separately as software.
+
+| Role | LTE (EPC) | 5G (5GC) |
+|:-----|:-----|:-----|
+| Base station | eNodeB | gNB |
+| Attach, authentication, mobility management | MME | AMF (Access and Mobility Management Function) |
+| Session management, UE IP address allocation, control of the data plane | MME, control functions of the S-GW and P-GW | SMF (Session Management Function) |
+| Forwarding of user data, mobility anchor | Forwarding functions of the S-GW and P-GW | UPF (User Plane Function) |
+| Subscriber data | HSS | UDM (Unified Data Management) |
+
+*Table 3. Correspondence between LTE and 5G components*
+
+In Table 3, the 5GC splits the gateways of the EPC into a control function (SMF) and a forwarding function (UPF). The SMF selects and controls UPFs, and a UPF forwards packets as instructed [6], so the separation of the two planes reaches inside the gateways. In the data plane, a GTP tunnel connects the gNB and the UPF, as in LTE [6].
+
+> **Definition:** A **network slice** is a logical network that provides specific network capabilities and network characteristics [6].
+
+On one physical infrastructure, an operator can create a slice for smartphones and a separate slice for factory control that needs short delay, and assign different network functions and resources to each slice.
+
+**NSA and SA.** There are two deployment options, depending on which core the NR base station connects to.
+
+- **NSA (non-standalone):** The UE is connected to an LTE eNodeB and an NR base station at the same time, and the core network is the existing EPC [1], [7]. The eNodeB provides the control-plane connection to the core, and the NR base station adds data transmission capacity [7]. The operator obtains the transmission rates of NR first, without changing the core.
+- **SA (standalone):** The gNB connects directly to the 5GC. The full set of 5G Phase 1 services is supported only in this option [1].
+
+```mermaid
+graph LR
+    subgraph NSA["NSA"]
+        UE1(("UE")) -. "control, data" .- ENB["eNodeB (LTE)"]
+        UE1 -. "data" .- ENGNB["NR base station"]
+        ENB --- ENGNB
+        ENB --- EPC["EPC"]
+        ENGNB --- EPC
+    end
+    subgraph SA["SA"]
+        UE2(("UE")) -. "control, data" .- GNB["gNB (NR)"]
+        GNB --- C5G["5GC"]
+    end
+```
+
+*Figure 4. The NSA and SA deployment options of 5G*
+
+> **Caution:** **NR access and the 5GC are separate things.** A UE in the NSA option exchanges data over NR, yet its core is the EPC. The service-based architecture and network slices are functions of the 5GC, so they are available only in the SA option.
 
 ---
 
@@ -324,7 +372,7 @@ Supporting mobility with indirect routing requires the following new network-lay
 | Home-agent encapsulation protocol | Encapsulates the correspondent's original datagram in a datagram addressed to the COA and forwards it |
 | Foreign-agent decapsulation protocol | Extracts the correspondent's original datagram from the encapsulating datagram and forwards it to the mobile node |
 
-*Table 3. Network-layer functionality required for indirect routing*
+*Table 4. Network-layer functionality required for indirect routing*
 
 Consider the case in which the mobile node is attached to foreign network A, has registered a COA in A with its home agent, and is receiving datagrams routed indirectly through its home agent. When the mobile node moves to foreign network B and registers with B's foreign agent, that agent informs the home agent of the new COA. From then on, the home agent reroutes datagrams to B. Mobility is transparent to the correspondent, since datagrams go through the same home agent before and after the move. As long as the time between the mobile node's disconnection from A and its registration of a new COA in B is short, few datagrams are lost. End-to-end connections can also lose datagrams to network congestion (Chapter 9), so occasional loss when a node moves is by no means a catastrophic problem. If loss-free communication is required, upper-layer mechanisms recover from loss, whether it results from congestion or from mobility.
 
@@ -383,7 +431,9 @@ sequenceDiagram
 
 ## 4. Mobile IP
 
-**Mobile IP** is the set of Internet architecture and protocols for supporting mobility. It is a flexible and complex standard, supporting operation with or without a foreign agent, several ways for agents and mobile nodes to discover each other, the use of single or multiple care-of addresses, and several forms of encapsulation. The Mobile IP architecture contains the elements of Section 3, such as home agents, foreign agents, care-of addresses, and encapsulation and decapsulation, and the current standard uses **indirect routing** to the mobile node.
+**Mobile IP** is the set of Internet architecture and protocols for supporting mobility. It is a flexible and complex standard, supporting operation with or without a foreign agent, several ways for agents and mobile nodes to discover each other, the use of single or multiple care-of addresses, and several forms of encapsulation. The Mobile IP architecture contains the elements of Section 3, such as home agents, foreign agents, care-of addresses, and encapsulation and decapsulation. The Mobile IPv4 standard, published in 2002 and revised in 2010 [8], uses **indirect routing** to the mobile node.
+
+> **Note:** **Deployment of Mobile IP.** RFC 6301, which surveyed the mobility support protocols of the IETF in 2011, states that few of the protocols it surveys (Mobile IP is one of those surveyed) have been deployed in commercial networks, and gives the complexity of the protocols as one of the reasons [8]. Cellular networks implemented the same principles with GTP tunnels (Sections 1.4 and 5).
 
 The Mobile IP standard consists of three main pieces, that is, three phases that a mobile host goes through to communicate with a remote host.
 
@@ -393,7 +443,7 @@ The Mobile IP standard consists of three main pieces, that is, three phases that
 | Registration with the home agent | Protocols for the mobile node or foreign agent to register and deregister COAs with the mobile node's home agent |
 | Indirect routing of datagrams (data transfer) | The manner in which the home agent forwards datagrams to mobile nodes, including forwarding rules, rules for handling errors, and several forms of encapsulation |
 
-*Table 4. The three phases of Mobile IP*
+*Table 5. The three phases of Mobile IP*
 
 Security is prominent throughout the Mobile IP standard. For example, authentication of the mobile node is clearly needed, because a malicious user who registered a bogus care-of address with a home agent could have all datagrams addressed to an IP address redirected to itself. Mobile IP achieves security with the techniques covered in Chapter 26.
 
@@ -444,7 +494,7 @@ The important fields of the extension are as follows.
 | M, G (encapsulation) | Whether a form of encapsulation other than IP-in-IP (minimal encapsulation, GRE) is used |
 | Care-of addresses | List of care-of addresses provided by the foreign agent; the mobile node chooses one when registering with its home agent, and only a foreign agent uses this field |
 
-*Table 5. Important fields of the mobility agent advertisement extension*
+*Table 6. Important fields of the mobility agent advertisement extension*
 
 **Agent solicitation:** A mobile node that has moved to a new network and has not received an agent advertisement, or that wants to learn about agents without waiting for one, can broadcast an agent solicitation message, which is simply an ICMP message with type value 10 (router solicitation). An agent receiving the solicitation unicasts an agent advertisement directly to the mobile node, which then proceeds as if it had received an unsolicited advertisement. Agent solicitation also uses the ICMP router solicitation packet rather than a new packet type.
 
@@ -566,117 +616,112 @@ graph TD
 
 ## 5. Managing Mobility in Cellular Networks
 
-This section examines how cellular telephony networks, which have supported mobility far longer than IP networks, manage it, using the mature and widely deployed GSM as the case study. Mobility in 3G and 4G networks is similar in principle to that in GSM. Like Mobile IP, GSM adopts **indirect routing**, first routing the correspondent's call to the mobile user's home network and from there to the visited network.
+A cellular network implements the principles of Section 3 with components that have names different from those of Mobile IP. This section follows how a UE attaches to an LTE network and how it changes base stations, with the same addresses as the example of Section 1.4, looks briefly at how the same principles were applied to telephone calls in GSM, and then compares the three.
 
-### 5.1 HLR and VLR
+### 5.1 The LTE Attach Procedure
 
-In GSM terminology the mobile user's home network is the **home PLMN (home public land mobile network)**, called simply the home network here. The home network is the cellular provider with which the mobile user has a subscription (the provider that bills the user for monthly cellular service). The visited PLMN, or visited network, is the network in which the mobile user currently resides. In practice, a provider's cellular network serves as the home network for its subscribers and as a visited network for mobile users subscribed to other providers.
+> **Definition:** **Attach** is the procedure by which a UE that has been switched on registers itself with the network and obtains a default bearer.
 
-- **Home location register (HLR):** A database maintained by the home network that contains the permanent cell phone number and subscriber profile information for each subscriber. Importantly, the HLR also contains information about the current locations of these subscribers. If a mobile user is roaming in another provider's cellular network, the HLR has enough information to obtain an address in the visited network to which a call to the user should be routed.
-- **Home MSC:** The special switch in the home network that a correspondent contacts when placing a call to a mobile user, called the Gateway MSC (GMSC) in GSM terminology. It is the point of contact for obtaining the routable address of the mobile user.
-- **Visitor location register (VLR):** A database maintained by the visited network that contains an entry for each mobile user currently in the part of the network served by the VLR. VLR entries come and go as mobile users enter and leave the network. A VLR is usually collocated with the MSC that coordinates the setup of calls to and from the visited network.
+The UE of Section 1.4 is switched on in the cell of eNodeB A. Keeping only the steps of the attach procedure [3] that are involved in creating the tunnels gives the following.
 
-### 5.2 Routing Calls to a Mobile User
+1. The UE sends an attach request, and eNodeB A forwards it to the MME.
+2. The MME authenticates the UE with authentication information obtained from the HSS and then asks the HSS to update the location. The HSS records the MME that serves this UE and returns the subscription information. If the UE is roaming in another operator's network, the MME of the visited network performs this exchange with the HSS in the UE's home network [3].
+3. The MME selects an S-GW and a P-GW and asks the S-GW to create a session. The S-GW forwards the request to the P-GW, announcing TEID 0x2002, on which it will receive in the downlink S5 tunnel.
+4. The P-GW allocates the IP address 10.20.0.7 for the UE and replies with TEID 0x3001, on which it will receive in the uplink S5 tunnel. The S-GW tells the MME TEID 0x2001, on which it will receive in the uplink S1 tunnel.
+5. The MME sends the S-GW's address and TEID 0x2001 to eNodeB A together with the attach accept message. eNodeB A sets up a radio bearer with the UE and delivers the attach accept. The UE now knows its IP address and can send uplink data.
+6. eNodeB A tells the MME TEID 0x5001, on which it will receive in the downlink S1 tunnel.
+7. When the MME passes this value to the S-GW, the downlink path is also complete, giving the state of Figure 2.
 
-A simple case of placing a call to a mobile GSM user in a visited network proceeds as follows.
+In the terms of Section 3, the address allocated by the P-GW plays the role of a permanent address that does not change while the UE is attached, and the eNodeB address and TEID remembered by the S-GW play the role of a care-of address.
 
-```mermaid
-sequenceDiagram
-    participant C as Correspondent
-    participant HM as Home MSC
-    participant HLR as HLR
-    participant VM as Visited MSC
-    participant MS as Mobile user
-    C->>HM: 1: call placed to the mobile user's number (through the PSTN)
-    HM->>HLR: 2: query for the mobile user's location
-    HLR->>HM: 2: roaming number (or VLR address) returned
-    HM->>VM: 3: second leg set up with the roaming number
-    VM->>MS: 3: call completed through the serving base station
-```
+### 5.2 Idle UEs and Paging
 
-*Figure 16. Placing a call to a mobile user with indirect routing*
+A UE that is not exchanging data enters the idle state, in which it releases its radio connection to save power. In the connected state the MME knows the eNodeB serving the UE, but in the idle state it knows only the list of **tracking areas** it gave to the UE [3]. A tracking area is a zone that groups several cells, and an idle UE performs a tracking area update with the MME only when it enters a tracking area that is not in its list [3].
 
-1. The correspondent dials the mobile user's phone number. Since the phone number is fixed while the user moves, the number itself does not refer to a particular telephone line or location. The leading digits of the number are sufficient to identify the mobile's home network globally. The call is routed from the correspondent through the public telephone network (PSTN) to the home MSC in the mobile's home network. This is the first leg of the call.
-2. The home MSC receives the call and queries the HLR for the location of the mobile user. In the simplest case, the HLR returns the **mobile station roaming number (MSRN)**, or simply the **roaming number**. This number differs from the mobile's permanent phone number, which is associated with the home network. The roaming number is ephemeral: it is temporarily assigned to a mobile when it enters a visited network. It plays a role similar to the care-of address in Mobile IP and, like the COA, is invisible to the correspondent and the mobile. If the HLR does not have the roaming number, it returns the address of the VLR in the visited network, and the home MSC then queries the VLR for the roaming number.
-3. Given the roaming number, the home MSC sets up the second leg of the call to the MSC in the visited network. The call is completed, routed from the correspondent to the home MSC, from there to the visited MSC, and from there to the base station serving the mobile user.
+When a datagram arrives for an idle UE, the S-GW buffers it and notifies the MME [3], and the MME has the eNodeBs in the tracking areas of the list call the UE. This call is **paging**. When the UE answers and returns to the connected state, the S1 tunnel is created again and the buffered datagrams are delivered. A larger list means fewer updates by the UE but more cells to page, so the size of the list is chosen by weighing the two costs.
 
-The HLR obtains location information as follows. When a mobile phone is switched on or enters a part of a visited network covered by a new VLR, the mobile registers with the visited network by exchanging signaling messages with the VLR. The visited VLR in turn sends a location update request message to the mobile's HLR, informing it of the roaming number at which the mobile can be reached or of the address of the VLR (which can later be queried for the number). As part of this exchange, the VLR also obtains subscriber information about the mobile from the HLR and determines what services the visited network should give the mobile user.
+### 5.3 Handoff between Base Stations
 
-### 5.3 Handoffs in GSM
+> **Definition:** A **handoff** is the change of the base station to which a communicating UE is connected to another base station; the 3GPP specifications call it a handover.
 
-In GSM, a **handoff** occurs when a mobile station changes its association from one base station to another during a call (Chapter 22). Before the handoff, the mobile's call is routed through one base station (the old base station), and after it, through another (the new base station). A handoff between base stations involves not only the mobile transmitting to and receiving from a new base station but also rerouting the ongoing call from a switching point within the network to the new base station. The case in which the old and new base stations share the same MSC and the rerouting occurs at this MSC is examined first.
-
-A handoff may occur for the following reasons.
-
-- The signal between the current base station and the mobile has deteriorated so much that the call is in danger of being dropped.
-- A cell has become overloaded, handling a large number of calls. Handing off mobiles to less congested nearby cells relieves this congestion.
-
-While associated with a base station, a mobile periodically measures the strength of the beacon signal from its current base station and from nearby base stations that it can hear, and reports the measurements to its current base station once or twice a second. Handoff in GSM is initiated by the old base station based on these measurements, the current loads in nearby cells, and other factors. The GSM standard does not specify the algorithm a base station uses to decide whether to perform a handoff.
+A UE in the connected state moves from the cell of eNodeB A to the cell of eNodeB B (10.1.2.1). Consider the case in which the MME and the S-GW do not change and the two eNodeBs are connected over the X2 interface [2], [3].
 
 ```mermaid
 sequenceDiagram
-    participant MS as Mobile station
-    participant OBS as Old base station
-    participant VM as Visited MSC
-    participant NBS as New base station
-    OBS->>VM: 1: handoff to be performed, target base station
-    VM->>NBS: 2: path setup begins, resources allocated, handoff announced
-    Note over NBS: 3: radio channel allocated and activated
-    NBS->>VM: 4: path established, information for the mobile
-    NBS->>OBS: 4: signal that the mobile should be informed
-    OBS->>MS: 5: instruction to perform the handoff
-    MS->>NBS: 6: messages exchanged to activate the new channel
-    MS->>NBS: 7: handoff complete message
-    NBS->>VM: 7: handoff complete forwarded, call rerouted
-    Note over VM,OBS: 8: resources on the path to the old base station released
+    participant UE as UE
+    participant A as eNodeB A
+    participant B as eNodeB B
+    participant MME as MME
+    participant SGW as S-GW
+    UE->>A: 1: Measurement report
+    A->>B: 2: Handoff request
+    B->>A: 3: Handoff request acknowledgment
+    A->>UE: 4: Handoff command
+    A->>B: 4: Forwarding of downlink data
+    UE->>B: 5: Synchronization, handoff complete
+    B->>MME: 6: Path switch request
+    MME->>SGW: 7: Modify bearer request (10.1.2.1, TEID 0x7003)
+    SGW->>A: 8: End marker
+    SGW->>MME: 9: Modify bearer response
+    MME->>B: 9: Path switch request acknowledgment
+    B->>A: 10: Resource release
 ```
 
-*Figure 17. Steps of a handoff between base stations with a common MSC*
+*Figure 16. Handoff between eNodeBs over the X2 interface*
 
-1. The old base station informs the visited MSC that a handoff is to be performed and of the base station (or set of candidate base stations) to which the mobile is to be handed off.
-2. The visited MSC initiates path setup to the new base station, allocating the resources needed to carry the rerouted call, and signals the new base station that a handoff is about to occur.
-3. The new base station allocates and activates a radio channel for use by the mobile.
-4. The new base station signals back to the visited MSC and the old base station that the path from the visited MSC to the new base station has been established and that the mobile should be informed of the impending handoff. The new base station provides all the information the mobile will need to associate with it.
-5. The mobile is informed that it should perform a handoff. Up to this point, the mobile has been unaware that the network has been laying the groundwork for a handoff, such as allocating a channel in the new base station and a path from the visited MSC to it.
-6. The mobile and the new base station exchange one or more messages to fully activate the new channel in the new base station.
-7. The mobile sends a handoff complete message to the new base station, which forwards it up to the visited MSC. The visited MSC then reroutes the ongoing call to the mobile through the new base station.
-8. The resources allocated along the path to the old base station are released.
+**Preparation (steps 1-3).** The core network is not involved, and the two eNodeBs exchange messages directly [2].
 
-### 5.4 The Anchor MSC
+1. The UE measures the signals of the current cell and neighboring cells as configured by eNodeB A and reports them.
+2. eNodeB A decides on a handoff from the measurement reports and the state of the radio resources, and sends a handoff request to eNodeB B.
+3. eNodeB B reserves resources and returns an acknowledgment carrying the information the UE needs to enter the new cell.
 
-What happens when the mobile moves to a base station associated with a different MSC from the old one, and when such inter-MSC handoffs occur more than once?
+**Execution (steps 4-5).** Data must not be lost while the UE changes cells.
 
-> **Definition:** The **anchor MSC** is the MSC visited by the mobile station when a call first begins; it remains unchanged during the call, and the call is always routed from the home MSC through the anchor MSC to the current visited MSC.
+4. eNodeB A sends a handoff command to the UE and hands over to eNodeB B the downlink datagrams that it has not yet delivered or that keep arriving from the S-GW. eNodeB B buffers them.
+5. The UE detaches from the old cell, synchronizes to the new cell, and reports completion to eNodeB B. From this point the UE sends uplink data through eNodeB B.
 
-```mermaid
-graph LR
-    C["Correspondent"] --- HM["Home MSC"]
-    HM --- AM["Anchor MSC"]
-    AM -. "(a) after the first handoff" .- V1["Visited MSC 1"]
-    AM -. "(b) after the second handoff" .- V2["Visited MSC 2"]
-    AM -. "(c) after the third handoff" .- V3["Visited MSC 3"]
-    V3 --- MS(("Mobile station"))
-```
+**Completion (steps 6-10).** The downlink path in the core network is switched to the new base station [3].
 
-*Figure 18. Rerouting through the anchor MSC*
+6. eNodeB B sends the MME a path switch request, which informs it that the UE has changed cells. The request contains TEID 0x7003, on which eNodeB B will receive in the downlink S1 tunnel.
+7. The MME tells the S-GW the address and TEID of eNodeB B in a modify bearer request.
+8. The S-GW starts sending downlink datagrams to the new address and TEID and, immediately after switching the path, sends an **end marker** packet on the old path. The end marker is forwarded through eNodeB A to eNodeB B, and until it arrives eNodeB B sends the datagrams handed over by eNodeB A to the UE first, which preserves the order.
+9. The S-GW replies to the MME, and the MME acknowledges the path switch to eNodeB B.
+10. eNodeB B tells eNodeB A to release resources, and eNodeB A frees the resources it used for this UE.
 
-Throughout the call and regardless of the number of inter-MSC transfers, the call is routed from the home MSC to the anchor MSC and then from the anchor MSC to the visited MSC where the mobile is currently located. When a mobile moves from the coverage area of one MSC to another, the ongoing call is rerouted from the anchor MSC to the new visited MSC containing the new base station. Thus, at all times there are at most three MSCs (the home MSC, the anchor MSC, and the visited MSC) between the correspondent and the mobile.
-
-Instead of keeping a single MSC hop from the anchor MSC to the current MSC, the MSCs visited by the mobile could simply be chained, with the old MSC forwarding the ongoing call to the new MSC each time the mobile moves. Such MSC chaining can in fact occur in IS-41 cellular networks, with an optional path minimization step that removes the MSCs between the anchor MSC and the current visited MSC.
-
-### 5.5 GSM versus Mobile IP
-
-Although IP and cellular networks are fundamentally different in many ways, they share a surprising number of functional elements and overall approaches in handling mobility.
-
-| GSM element | Comment on the GSM element | Mobile IP element |
+| Item | Before the handoff | After the handoff |
 |:-----|:-----|:-----|
-| Home system | Network to which the mobile user's permanent phone number belongs | Home network |
-| Home MSC (gateway MSC), HLR | The home MSC is the point of contact for obtaining a routable address of the mobile user, and the HLR is the database in the home system containing the permanent phone number, profile, current location, and subscription information | Home agent |
-| Visited system | Network other than the home system where the mobile user currently resides | Visited network |
-| Visited MSC, VLR | The visited MSC sets up calls to and from mobile nodes in its cells, and the VLR is a temporary database entry in the visited system containing subscription information for each visiting mobile user | Foreign agent |
-| Mobile station roaming number (MSRN) | Routable address for the call segment between the home MSC and the visited MSC, visible to neither the mobile nor the correspondent | Care-of address |
+| IP address of the UE | 10.20.0.7 | 10.20.0.7 |
+| S5 tunnel (P-GW to S-GW) | Destination 10.2.0.1, TEID 0x2002 | Destination 10.2.0.1, TEID 0x2002 |
+| Downlink S1 tunnel (S-GW to eNodeB) | Destination 10.1.1.1, TEID 0x5001 | Destination 10.1.2.1, TEID 0x7003 |
 
-*Table 6. Commonalities between GSM and Mobile IP mobility management*
+*Table 7. Addresses and tunnels before and after the handoff*
+
+The only thing that changed in Table 7 is the endpoint of the downlink S1 tunnel remembered by the S-GW. The P-GW and the server on the Internet are unaware of the handoff, and because the UE's IP address stays the same, its TCP connections are kept. Like the anchor foreign agent of Section 3.2, the S-GW is the anchor that does not change during movement. In the 5GC, the UPF plays the same anchor role and sends end markers on the old path after switching the path [6].
+
+> **Caution:** **Who decides the handoff.** The UE measures the signals, but the eNodeB to which the UE was connected decides and initiates the handoff [2].
+
+### 5.4 Call Routing and the Anchor MSC in GSM
+
+2G GSM applied the same principles to telephone calls. The home network has a **home location register (HLR)** that holds the subscriber's telephone number and location information, and a visited network has a **visitor location register (VLR)** that records the mobile users currently in its area. When a mobile phone enters a visited network, the VLR informs the user's HLR of the location.
+
+When a correspondent dials the mobile user's telephone number, the call first goes to the gateway MSC of the home network (the home MSC). The home MSC queries the HLR to obtain the **mobile station roaming number (MSRN)**, or roaming number, and uses it to set up the second leg of the call to the MSC of the visited network. The roaming number is a temporary number used only while the user is in the visited network, and it is visible to neither the correspondent nor the mobile user. Since the call goes through the home network to the visited network, this is indirect routing.
+
+When the mobile device crosses into an area served by a different MSC during a call, an **anchor MSC** is used. The anchor MSC is the visited MSC where the mobile device was when the call began, and however many inter-MSC handoffs occur afterward, the call passes through the home MSC, the anchor MSC, and the visited MSC of that moment in that order. There are therefore at most three MSCs between the correspondent and the mobile device.
+
+### 5.5 Mobile IP, GSM, and LTE Compared
+
+The three systems have elements with the same roles under different names, and all use indirect routing through a fixed point (the home agent, the home MSC, or the P-GW).
+
+| Role | Mobile IP | GSM | LTE |
+|:-----|:-----|:-----|:-----|
+| Identifier that does not change | Permanent address | Telephone number | IP address allocated by the P-GW |
+| Where the location is recorded | Home agent | HLR | HSS and MME |
+| Entity that assists mobility at the visited place | Foreign agent | Visited MSC and VLR | MME and S-GW |
+| Temporary value that indicates the location | Care-of address | Roaming number | eNodeB address and TEID |
+| How traffic is handed on | IP tunnel starting at the home agent | Call leg set up from the home MSC to the visited MSC | GTP tunnel starting at the P-GW |
+| Anchor that does not change during movement | Home agent | Anchor MSC | S-GW |
+
+*Table 8. Correspondence of mobility management elements in Mobile IP, GSM, and LTE*
 
 ---
 
@@ -696,7 +741,7 @@ As seen in Chapter 22, however, bit errors are much more common in wireless netw
 | TCP sender awareness of wireless links | In local recovery, the TCP sender is unaware that its segments cross a wireless link; instead, the TCP sender and receiver can be aware of the wireless link, distinguish congestive losses in the wired network from corruption or loss on the wireless link, and invoke congestion control only for congestive wired-network losses |
 | Split connection | Breaks the end-to-end connection between the mobile user and the other end point into two transport-layer connections, one from the mobile host to the wireless access point and one from the access point to the other end point (a wired host); the wireless part can use a standard TCP connection or a specially tailored error recovery protocol over UDP; split TCP connections are widely used in cellular data networks and improve performance significantly |
 
-*Table 7. Three approaches to the TCP problem in wireless settings*
+*Table 9. Three approaches to the TCP problem in wireless settings*
 
 At the application layer, an important consideration is that wireless links, especially cellular ones, often have relatively low bandwidth, so bandwidth must be treated as a scarce commodity. For example, a Web server serving content to a browser on a 4G phone may not be able to provide the same image-rich content it gives to a browser on a wired connection. On the other hand, the mobility that wireless links enable makes possible a rich set of location-aware and context-aware applications.
 
@@ -710,19 +755,18 @@ At the application layer, an important consideration is that wireless links, esp
 
 | Statement | Judgment and Reason |
 |:-----|:-----|
-| Since GSM combines FDM and TDM, F frequency sub-bands and T time slots support $`F \times T`$ simultaneous calls. | **T.** GSM supports eight TDM calls in each 200 kHz band. |
-| In 3G, voice and data use different core networks but share the radio access network. | **T.** The RNC connects to both the MSC and the SGSN. |
 | In 4G LTE, voice is not carried in IP datagrams but over a separate circuit-switched network. | **F.** 4G is all-IP, so both voice and data are carried in IP datagrams. |
+| In LTE, user data goes through the MME to the P-GW. | **F.** The MME handles only the control plane, and user data passes through the eNodeB, S-GW, and P-GW. |
+| The TEID of a GTP tunnel is chosen by the node that sends the packets. | **F.** The receiving node chooses it and tells it to the sending node in a control-plane message. |
+| A UE in the NSA option exchanges data through an NR base station, but its core network is the EPC. | **T.** Connecting the NR base station directly to the 5GC is the SA option. |
 | With indirect routing, the correspondent must know the mobile node's care-of address. | **F.** The correspondent sends to the permanent address; only the home and foreign agents know the care-of address. |
-| With indirect routing, datagrams from the mobile node to the correspondent also go through the home agent. | **F.** The mobile node knows the correspondent's address and sends directly. |
 | The home agent encapsulates the correspondent's original datagram in a new datagram addressed to the care-of address. | **T.** The foreign agent decapsulates it and delivers the original datagram to the mobile node. |
 | Direct routing removes triangle routing but requires a mobile-user location protocol. | **T.** The correspondent agent must ask the home agent for the care-of address. |
 | Mobile IP agent advertisement defines a new packet type. | **F.** It appends a mobility agent advertisement extension to the ICMP router advertisement message. |
 | Mobile IP registration messages are sent over a TCP connection. | **F.** They are carried in UDP datagrams sent to port 434. |
 | Double crossing occurs when the remote host and the mobile host are in the same network. | **T.** The remote host's packets cross the Internet twice through the home agent. |
-| In GSM, the roaming number is visible to the correspondent, who dials it. | **F.** The correspondent dials the permanent number; the roaming number is visible to neither the correspondent nor the mobile user. |
-| A GSM handoff is initiated by the mobile station. | **F.** It is initiated by the old base station based on the mobile's measurement reports, the loads of nearby cells, and so on. |
-| With an anchor MSC, there are at most three MSCs between the correspondent and the mobile station. | **T.** They are the home MSC, the anchor MSC, and the current visited MSC. |
+| When a UE in LTE hands off to the cell of another eNodeB, its IP address changes. | **F.** What changes is the endpoint of the tunnel from the S-GW to the eNodeB; the address allocated by the P-GW stays the same. |
+| An LTE handoff is decided by the UE that measured the signals. | **F.** The old eNodeB, which receives the UE's measurement reports, decides and initiates it. |
 | TCP decreases its congestion window even for losses caused by bit errors on a wireless link. | **T.** TCP cannot distinguish the causes of loss and assumes congestion. |
 
 ---
@@ -733,18 +777,19 @@ At the application layer, an important consideration is that wireless links, esp
 
 | Concept | Key Summary |
 |:-----|:-----|
-| Cellular generations | Cellular technology evolved from 1G analog voice through 2G digital voice and data-oriented 3G to 4G LTE with an all-IP core. |
-| 2G GSM architecture | Each cell has a BTS, a BSC serves several BTSs to form a BSS, the MSC handles authorization, call setup, and handoff, and the air interface combines FDM and TDM. |
-| 3G architecture | A data core of SGSNs and GGSNs runs in parallel with the existing voice network, an RNC controls the Node Bs, and the radio access uses WCDMA. |
-| 4G LTE | It is an all-IP architecture of eNodeB, S-GW, P-GW, MME, and HSS that separates the data and control planes and uses OFDM on the downstream channel. |
+| Cellular generations | Cellular technology evolved from 1G analog voice and 2G digital voice, through 3G with a data core beside the voice core, to 4G LTE with an all-IP core and 5G with a service-based core. |
+| LTE architecture | It consists of eNodeBs and the EPC, an all-IP core, in which the S-GW and P-GW forward data and the MME and HSS handle control. |
+| Bearers and GTP tunnels | A bearer is the concatenation of the radio, S1, and S5 segments, and the S1 and S5 segments are GTP tunnels distinguished by TEIDs chosen by the receiver. |
+| 5G | It consists of the NR base station, the gNB, and the service-based core 5GC, which divides its functions into the AMF, SMF, and UPF. NSA connects an NR base station to the EPC, and SA connects the gNB directly to the 5GC. |
 | Degrees of mobility | Mobility ranges from movement within one access network, through movement with disconnection, to movement keeping connections, and the need to keep the address depends on the application. |
 | Home and foreign networks | A mobile node has a permanent address in its home network and a care-of address in the foreign network, and home and foreign agents manage its mobility. |
 | Indirect routing | The correspondent sends to the permanent address, the home agent tunnels to the care-of address, and the foreign agent decapsulates and delivers; it suffers from triangle routing. |
 | Direct routing | A correspondent agent learns the care-of address and tunnels directly, and forwarding during movement is handled with an anchor foreign agent. |
 | Mobile IP | It consists of three phases: agent discovery (ICMP advertisement and solicitation), registration (request and reply on UDP port 434), and data transfer by indirect routing. |
 | Inefficiency of Mobile IP | Double crossing occurs if the remote host is in the same network, triangle routing otherwise, and binding the care-of address at the remote host reduces it. |
-| GSM call routing | The home MSC obtains the roaming number from the HLR and sets up the second leg to the visited MSC by indirect routing, and the VLR updates the location at the HLR. |
-| GSM handoff and anchor MSC | Eight steps initiated by the old base station reroute the call, and inter-MSC handoffs go through the anchor MSC, so there are at most three MSCs. |
+| LTE attach and paging | In the attach procedure the HSS records the MME, the P-GW allocates the address, and the tunnels are created. An idle UE is tracked at the granularity of its tracking area list and found by paging. |
+| LTE handoff | The old eNodeB decides, the two eNodeBs carry out preparation and execution directly, and in the completion phase only the endpoint of the S-GW's downlink S1 tunnel changes. |
+| GSM call routing | The home MSC obtains the roaming number from the HLR and connects the call to the visited MSC by indirect routing, and inter-MSC handoffs go through the anchor MSC. |
 | Impact on higher layers | TCP mistakes wireless losses for congestion and slows down, which is addressed by local recovery, wireless-aware TCP, and split connections. |
 
 ---
@@ -753,7 +798,25 @@ At the application layer, an important consideration is that wireless links, esp
 
 ## Self-Check Questions
 
-1. **Path under indirect routing:** A correspondent sends a datagram to a mobile node in a foreign network (permanent address 128.119.40.186, care-of address 79.129.13.2). Give the path of the datagram until it reaches the mobile node and the destination address of the outermost IP header on each segment. What path does the mobile node's reply take?
+1. **Encapsulation in a GTP tunnel:** In the same network as the example of Section 1.4, the UE (10.20.0.7) sends a 1,200-byte datagram to the server 203.0.113.5. The TEID the S-GW chose for receiving in the uplink S1 tunnel is 0x2001. Give the source and destination addresses of the outer IP header, the TEID, and the total size of the packet that eNodeB A sends to the S-GW.
+
+   <details>
+   <summary>Answer</summary>
+
+   The source of the outer IP header is the address of eNodeB A, 10.1.1.1, and the destination is the address of the S-GW, 10.2.0.1. The TEID is 0x2001, chosen by the receiving side, the S-GW. The size is the 1,200 bytes of the original datagram plus an 8-byte GTP header, an 8-byte UDP header, and a 20-byte outer IPv4 header, which is 1,236 bytes. The source 10.20.0.7 and destination 203.0.113.5 of the inner datagram do not change.
+
+   </details>
+
+2. **NSA and SA:** An operator added NR base stations to its LTE network and started 5G service in the NSA option. Name the base station that provides the control-plane connection to the core and the kind of core network in this option, and explain what must change to offer network slices.
+
+   <details>
+   <summary>Answer</summary>
+
+   In the NSA option the UE is connected to an LTE eNodeB and an NR base station at the same time, the eNodeB provides the control-plane connection to the core, and the core network is the EPC. The NR base station only adds data transmission capacity. Network slices are a function of the 5GC, so the operator must deploy a 5GC consisting of the AMF, SMF, and UPF and move to the SA option, in which the gNB connects directly to the 5GC.
+
+   </details>
+
+3. **Path under indirect routing:** A correspondent sends a datagram to a mobile node in a foreign network (permanent address 128.119.40.186, care-of address 79.129.13.2). Give the path of the datagram until it reaches the mobile node and the destination address of the outermost IP header on each segment. What path does the mobile node's reply take?
 
    <details>
    <summary>Answer</summary>
@@ -762,43 +825,16 @@ At the application layer, an important consideration is that wireless links, esp
 
    </details>
 
-2. **Direct routing and the correspondent agent:** Explain why direct routing needs a correspondent agent and how data are delivered when the mobile node moves to another foreign network during a session.
+4. **LTE handoff:** The UE of Section 5.3 moves again, from eNodeB B to the cell of eNodeB C (10.1.3.1), and eNodeB C chose 0x9005 as the TEID of the downlink S1 tunnel. The MME and the S-GW do not change. (a) Give the outer destination address and TEID that the S-GW attaches to datagrams for the UE after the handoff. (b) What happens to the outer destination address and TEID that the P-GW attaches? (c) Explain why the TCP connection between the UE and the server is kept.
 
    <details>
    <summary>Answer</summary>
 
-   In direct routing, datagrams must be sent directly to the care-of address without passing through the home agent, so someone must ask the home agent for the care-of address and tunnel datagrams to it. The correspondent agent (or the correspondent itself) does this. Since the correspondent agent asks for the care-of address only once, at the start of the session, updating the COA at the home agent is not enough when the mobile node moves. The foreign agent of the first foreign network is kept as the anchor foreign agent; when the mobile node registers with a new foreign agent, that agent informs the anchor of the new care-of address. The anchor re-encapsulates the datagrams it keeps receiving and forwards them to the new care-of address.
+   (a) The outer destination address is the address of eNodeB C, 10.1.3.1, and the TEID is 0x9005, chosen by eNodeB C. (b) The values the P-GW attaches remain destination 10.2.0.1 and TEID 0x2002. Because the S-GW is the mobility anchor, the P-GW need not know about the handoff. (c) The UE's IP address 10.20.0.7 does not change, so the addresses and ports that identify the TCP connection stay the same. In the execution phase the old eNodeB hands downlink datagrams over to the new eNodeB and the end marker preserves their order, which also reduces loss and reordering during the handoff.
 
    </details>
 
-3. **Mobile IP registration:** Give the four steps of Mobile IP registration through a foreign agent, and explain the role of the registration identification.
-
-   <details>
-   <summary>Answer</summary>
-
-   (1) Having received the foreign agent's advertisement, the mobile node sends the foreign agent a registration request on UDP port 434 containing the COA, the home agent address, the permanent address, the requested lifetime, and a 64-bit registration identification. (2) The foreign agent records the permanent address and relays the request to port 434 of the home agent. (3) The home agent checks authenticity and correctness, binds the permanent address to the COA, and sends a registration reply containing the actual lifetime and the same registration identification. (4) The foreign agent forwards the reply to the mobile node. The registration identification acts like a sequence number, matching a received registration reply with its registration request.
-
-   </details>
-
-4. **Anchor MSC:** During a call, a mobile station moves in turn through three areas served by different MSCs, so three inter-MSC handoffs occur. Through which MSCs is the call routed after the third handoff? Compare with chaining the MSCs.
-
-   <details>
-   <summary>Answer</summary>
-
-   The call is routed from the home MSC to the anchor MSC (the MSC visited when the call began) and from the anchor MSC to the current visited MSC (the MSC after the third handoff). Regardless of the number of handoffs, there are at most three MSCs between the correspondent and the mobile: the home MSC, the anchor MSC, and the current visited MSC. With chaining, the old MSC passes the call to the new MSC each time, so after three handoffs all the MSCs visited after the anchor remain on the path and the number of MSCs grows, requiring a separate path minimization step to reduce it.
-
-   </details>
-
-5. **Double crossing and triangle routing:** Explain when double crossing and triangle routing each occur, and state with a reason which one is more severe.
-
-   <details>
-   <summary>Answer</summary>
-
-   Double crossing occurs when a remote host communicates with a mobile host that has moved to the remote host's own network; the remote host's packets cross the Internet to the home agent and cross it again on the way back. Triangle routing occurs when the remote host and the mobile host are in different networks; packets travel two sides of a triangle (remote host to home agent, home agent to mobile host) instead of one. Computers communicate mostly with local computers (the principle of locality), so double crossing happens often, and communication that should stay local crosses the Internet twice, which makes double crossing more severe.
-
-   </details>
-
-6. **TCP and wireless loss:** Why does TCP performance suffer when segments are lost to bit errors on a wireless link? Explain how the split-connection approach reduces this problem.
+5. **TCP and wireless loss:** Why does TCP performance suffer when segments are lost to bit errors on a wireless link? Explain how the split-connection approach reduces this problem.
 
    <details>
    <summary>Answer</summary>
@@ -807,11 +843,17 @@ At the application layer, an important consideration is that wireless links, esp
 
    </details>
 
-7. **FDM/TDM capacity:** A system that, like GSM, supports eight TDM calls in each 200 kHz band has 5 MHz of spectrum. What is the maximum number of simultaneous calls?
+---
 
-   <details>
-   <summary>Answer</summary>
+<br>
 
-   Dividing 5 MHz into 200 kHz bands gives 5,000 / 200 = 25 sub-bands. Each sub-band carries eight TDM calls, so $`F \times T = 25 \times 8 = 200`$ calls can be supported simultaneously.
+## References
 
-   </details>
+1. A. Sultan, "5G System Overview," 3GPP, Aug. 2022. [Online]. Available: https://www.3gpp.org/technologies/5g-system-overview
+2. 3GPP, "Evolved Universal Terrestrial Radio Access (E-UTRA) and Evolved Universal Terrestrial Radio Access Network (E-UTRAN); Overall description; Stage 2," TS 36.300, V19.2.0, Aug. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/136300_136399/136300/19.02.00_60/ts_136300v190200p.pdf
+3. 3GPP, "General Packet Radio Service (GPRS) enhancements for Evolved Universal Terrestrial Radio Access Network (E-UTRAN) access," TS 23.401, V19.6.0, Jul. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/123400_123499/123401/19.06.00_60/ts_123401v190600p.pdf
+4. 3GPP, "General Packet Radio System (GPRS) Tunnelling Protocol User Plane (GTPv1-U)," TS 29.281, V19.2.0, Jan. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/129200_129299/129281/19.02.00_60/ts_129281v190200p.pdf
+5. 3GPP, "NR; NR and NG-RAN Overall description; Stage-2," TS 38.300, V19.4.0, Sep. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/138300_138399/138300/19.04.00_60/ts_138300v190400p.pdf
+6. 3GPP, "System architecture for the 5G System (5GS)," TS 23.501, V19.9.0, Oct. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/123500_123599/123501/19.09.00_60/ts_123501v190900p.pdf
+7. 3GPP, "Evolved Universal Terrestrial Radio Access (E-UTRA) and NR; Multi-connectivity; Overall description; Stage-2," TS 37.340, V19.3.0, Aug. 2026. [Online]. Available: https://www.etsi.org/deliver/etsi_ts/137300_137399/137340/19.03.00_60/ts_137340v190300p.pdf
+8. Z. Zhu, R. Wakikawa, and L. Zhang, "A Survey of Mobility Support in the Internet," RFC 6301, Jul. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6301
