@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-27
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 9, 12
 
@@ -44,19 +44,18 @@
 - [6. Debugging Tools](#6-debugging-tools)
   - [6.1 ping](#61-ping)
   - [6.2 traceroute](#62-traceroute)
-- [7. The ICMP Package](#7-the-icmp-package)
-- [8. ICMP and Security](#8-icmp-and-security)
-- [9. Multicasting and Multicast Addresses](#9-multicasting-and-multicast-addresses)
-  - [9.1 Unicasting, Multicasting, and Broadcasting](#91-unicasting-multicasting-and-broadcasting)
-  - [9.2 IPv4 Multicast Addresses](#92-ipv4-multicast-addresses)
-  - [9.3 Delivery of Multicast Packets at the Data Link Layer](#93-delivery-of-multicast-packets-at-the-data-link-layer)
-- [10. IGMP](#10-igmp)
-  - [10.1 Group Management](#101-group-management)
-  - [10.2 IGMP Messages](#102-igmp-messages)
-  - [10.3 Operation at the Host](#103-operation-at-the-host)
-  - [10.4 Operation at the Router](#104-operation-at-the-router)
-  - [10.5 Variables and Timers](#105-variables-and-timers)
-  - [10.6 Encapsulation and Compatibility with Older Versions](#106-encapsulation-and-compatibility-with-older-versions)
+- [7. ICMP and Security](#7-icmp-and-security)
+- [8. Multicasting and Multicast Addresses](#8-multicasting-and-multicast-addresses)
+  - [8.1 Unicasting, Multicasting, and Broadcasting](#81-unicasting-multicasting-and-broadcasting)
+  - [8.2 IPv4 Multicast Addresses](#82-ipv4-multicast-addresses)
+  - [8.3 Delivery of Multicast Packets at the Data Link Layer](#83-delivery-of-multicast-packets-at-the-data-link-layer)
+- [9. IGMP](#9-igmp)
+  - [9.1 Group Management](#91-group-management)
+  - [9.2 IGMP Messages](#92-igmp-messages)
+  - [9.3 Operation at the Host](#93-operation-at-the-host)
+  - [9.4 Operation at the Router](#94-operation-at-the-router)
+  - [9.5 Variables and Timers](#95-variables-and-timers)
+  - [9.6 Encapsulation and Compatibility with Older Versions](#96-encapsulation-and-compatibility-with-older-versions)
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
@@ -304,7 +303,7 @@ When a router or host discards a datagram because of congestion, it sends a sour
 - There is no mechanism to tell the source that the congestion has been relieved and that it can resume sending at its previous rate. The source keeps lowering its rate until no more source-quench messages arrive.
 - Congestion can be created by one-to-one or by many-to-one communication. In one-to-one communication, if a single high-speed host creates datagrams faster than a router or the destination host can handle, source-quench messages help. In many-to-one communication, however, many sources send datagrams at different speeds, so the router or destination host has no clue which source is responsible for the congestion. It may drop a datagram from a very slow source rather than from the source that actually created the congestion, so the source-quench message may not be very useful.
 
-Kurose and Ross point out that the source-quench message is seldom used in practice, because TCP has its own congestion-control mechanism that operates at the transport layer without network-layer feedback such as source-quench messages (Chapter 9). The source-quench message was later formally deprecated[2].
+Kurose and Ross point out that the source-quench message is seldom used in practice, because TCP has its own congestion-control mechanism that operates at the transport layer without network-layer feedback such as source-quench messages (Chapter 9). The source-quench message was formally deprecated by RFC 6633 in May 2012[2].
 
 ### 3.6 Time Exceeded
 
@@ -517,11 +516,11 @@ The one-way time is obtained by dividing the round-trip time by two, if one is s
 
 ### 4.4 Deprecated Query Messages
 
-Five pairs of query messages were designed, but three pairs have been declared obsolete by the IETF and are not used today; only the echo and timestamp pairs are used.
+Five pairs of query messages were designed. Two of them, information request and reply and address mask request and reply, were formally deprecated by RFC 6918 in April 2013, because other mechanisms such as DHCP had taken over their purpose of host configuration[3].
 
-- **Information request and reply:** Their duties are done by ARP, the address resolution protocol family (Chapter 19).
-- **Address mask request and reply (Types 17, 18):** Used by a host to learn the mask of its network; their duties are done by DHCP (Chapter 12).
-- **Router solicitation and advertisement (Types 10, 9):** Used by a host to find the routers on its network and by routers to announce their presence; their duties are also done by DHCP.
+- **Information request and reply (Types 15, 16):** Deprecated. Host configuration is done by DHCP (Chapter 12).
+- **Address mask request and reply (Types 17, 18):** Used by a host to learn the mask of its network; deprecated. Their duties are done by DHCP.
+- **Router solicitation and advertisement (Types 10, 9):** Used by a host to find the routers on its network and by routers to announce their presence. They are not among the types that RFC 6918 deprecates.
 
 ---
 
@@ -665,68 +664,7 @@ Tracing the route to a more distant destination gives more lines. Tracing from t
 
 <br>
 
-## 7. The ICMP Package
-
-To show how ICMP sends and receives messages, consider an ICMP package made of two modules: an input module and an output module.
-
-```mermaid
-graph TB
-    subgraph UP["Upper layers"]
-        P1["Protocols receiving<br/>results of error messages"]
-        P2["Processes that<br/>requested queries"]
-        P3["Applications sending query requests"]
-        P4["UDP, TCP requesting<br/>error messages"]
-    end
-    subgraph ICMP["ICMP"]
-        IN["Input module"]
-        OUT["Output module"]
-    end
-    IPL["IP"]
-    IPL -->|"ICMP packets (all types)"| IN
-    IN --> P1
-    IN --> P2
-    IN -->|"replies, advertisements"| IPL
-    P3 --> OUT
-    P4 --> OUT
-    IPL -->|"requests for error messages"| OUT
-    OUT -->|"requests, error messages"| IPL
-```
-
-*Figure 17. Organization of the ICMP package*
-
-The **input module** handles all received ICMP messages and is invoked when the IP layer delivers an ICMP packet to it.
-
-```text
-ICMP_Input_module (ICMP_Packet)
-{
-    If (the type is a request)
-    {
-        Create a reply
-        Send the reply
-    }
-    If (the type defines a redirection)
-    {
-        Modify the routing table
-    }
-    If (the type defines other error messages)
-    {
-        Inform the appropriate source protocol
-    }
-    Return
-}
-```
-
-- If the received packet is a request, the module creates a reply and sends it out.
-- If the received packet is a redirection message, the module uses the information to update the routing table.
-- If the received packet is another error message, the module informs the protocol concerned about the situation that caused the error.
-
-The **output module** creates the request, solicitation, or error messages demanded by a higher level or by IP. IP, UDP, or TCP can demand that one of the ICMP error messages be sent. If the demand comes from IP, the output module must first check that the demand is allowed, because no error message may be created in four situations: an IP packet carrying an ICMP error message, a fragmented IP packet (other than the first fragment), a multicast IP packet, or an IP packet having address 0.0.0.0 or 127.X.Y.Z (Section 3.2). If the demand is allowed, the module creates the error message. The output module may also receive a demand from an application program to send one of the ICMP request messages, in which case it creates the request message. The message created is handed to IP to be sent.
-
----
-
-<br>
-
-## 8. ICMP and Security
+## 7. ICMP and Security
 
 ICMP is an essential tool for network diagnosis, but it can also be abused in attacks, so an organization's firewall (Chapter 26) filters ICMP messages selectively.
 
@@ -740,9 +678,9 @@ ICMP is an essential tool for network diagnosis, but it can also be abused in at
 
 <br>
 
-## 9. Multicasting and Multicast Addresses
+## 8. Multicasting and Multicast Addresses
 
-### 9.1 Unicasting, Multicasting, and Broadcasting
+### 8.1 Unicasting, Multicasting, and Broadcasting
 
 Forwarding by a router is normally based on the prefix of the destination address of a datagram, that is, on the network to which the destination host is connected. Based on this principle, unicasting, multicasting, and broadcasting are defined.
 
@@ -759,7 +697,7 @@ There are two obvious reasons for having a separate mechanism for multicasting e
 
 Multicasting is used in applications such as access to distributed databases (a request is multicast to all storage locations, and the location holding the information responds), information dissemination that sends the same information to many customers (for example, an update sent to all purchasers of a software package), dissemination of news, teleconferencing, and distance learning.
 
-### 9.2 IPv4 Multicast Addresses
+### 8.2 IPv4 Multicast Addresses
 
 > **Definition:** A **multicast address** is a destination address for a group of hosts that have joined a multicast group; a packet sent to it reaches all members of the group unless the receiver applies some filtering restriction.
 
@@ -785,7 +723,7 @@ In classful addressing, multicast addresses occupied the single block of class D
 - **AD-HOC block:** Traditionally assigned to applications that do not fit in the first two blocks.
 - **Stream multicast group block (224.1.0.0/16):** Allocated for stream multimedia.
 - **SAP/SDP block (224.2.0.0/16):** Used by the Session Announcement Protocol (SAP) and the Session Directory Protocol (SDP).
-- **SSM block (232.0.0.0/8):** Used for source-specific multicasting (IGMPv3, Section 10).
+- **SSM block (232.0.0.0/8):** Used for source-specific multicasting (IGMPv3, Section 9).
 - **GLOP block (233.0.0.0/8):** A range of globally assigned addresses that can be used inside an autonomous system. Since each autonomous system is assigned a 16-bit number (Chapter 15), inserting the AS number into the two middle octets creates a range of 256 multicast addresses (233.x.y.0-233.x.y.255, where x.y is the AS number). For example, for AS number 23452, 23452 = 91 × 256 + 156, so the range is 233.91.156.0-233.91.156.255.
 - **Administratively scoped block (239.0.0.0/8):** Used only within a particular area of the Internet; a packet with a destination in this range is not supposed to leave the area. In other words, an address in this block is restricted to an organization.
 
@@ -804,7 +742,7 @@ In classful addressing, multicast addresses occupied the single block of class D
 
 The selection of a multicast address depends on the application. A group restricted to one autonomous system chooses an address not used by any other group from the administratively scoped block or from the GLOP range of its AS. If the group spreads beyond the AS, it uses an address from the SSM block (232.0.0.0/8). Packets in source-specific multicasting are routed based on the group and the source address together, so the pair is unique and no permission is needed to use an address in this block.
 
-### 9.3 Delivery of Multicast Packets at the Data Link Layer
+### 8.3 Delivery of Multicast Packets at the Data Link Layer
 
 If an IP packet has a multicast IP destination address, ARP cannot find a corresponding MAC address. What happens next depends on whether the underlying data link layer supports physical multicast addresses.
 
@@ -823,7 +761,7 @@ If an IP packet has a multicast IP destination address, ARP cannot find a corres
  48-bit Ethernet address (starting with 01:00:5E)
 ```
 
-*Figure 18. Mapping an IPv4 multicast address to an Ethernet address*
+*Figure 17. Mapping an IPv4 multicast address to an Ethernet address*
 
 The group identifier of the IPv4 multicast block is 28 bits long, but only 23 bits are copied, so 5 bits are unused. This means that $`2^5`$ = 32 multicast addresses at the IP level map to a single Ethernet multicast address; the mapping is many-to-one rather than one-to-one. If the 5 leftmost bits of the group identifier are not all zeros, a host may receive packets of groups it does not belong to, so the host must check the IP address and discard any packets that are not its own.
 
@@ -840,9 +778,9 @@ For 238.212.24.9, the rightmost 3 bytes are D4:18:09; subtracting 8 from the lef
 
 <br>
 
-## 10. IGMP
+## 9. IGMP
 
-### 10.1 Group Management
+### 9.1 Group Management
 
 In multicast communication, a sender sends a single copy of a message, which routers copy and forward. For this, each multicast router needs to know the list of groups that have at least one member in the direction of each of its interfaces. This information is collected at two levels: a multicast router connected to a network collects membership information about that network locally, and the collected information is propagated globally to other multicast routers. The first task is done by IGMP and the second by multicast routing protocols.
 
@@ -852,7 +790,7 @@ IGMP is not a multicast routing protocol but a protocol that manages group membe
 
 IGMP has gone through three versions. Versions 1 and 2 provide **any-source multicast (ASM)**, in which group members receive a multicast message no matter where it comes from. Version 3 provides **source-specific multicast (SSM)**, in which a receiver can choose to receive multicast messages only from a list of predefined sources. This section covers IGMPv3.
 
-### 10.2 IGMP Messages
+### 9.2 IGMP Messages
 
 IGMPv3 has two types of messages, the **membership query** and the **membership report**, and the membership query is used in three formats.
 
@@ -865,7 +803,7 @@ graph TD
     Q --> Q3["Group-and-source-specific query"]
 ```
 
-*Figure 19. Kinds of IGMPv3 messages*
+*Figure 18. Kinds of IGMPv3 messages*
 
 > **Definition:** A **membership query** is a Type 0x11 IGMP message that a multicast router sends to find active group members on the network.
 
@@ -886,15 +824,15 @@ graph TD
 +---------------------------------------------------------------+
 ```
 
-*Figure 20. Format of the membership query message*
+*Figure 19. Format of the membership query message*
 
 - **Type (8 bits):** 0x11 for a membership query.
-- **Max Resp Code (8 bits):** Defines the response time of a recipient of the query (Section 10.5).
+- **Max Resp Code (8 bits):** Defines the response time of a recipient of the query (Section 9.5).
 - **Checksum (16 bits):** Calculated over the whole IGMP message.
 - **Group address (32 bits):** 0 in a general query; the IP multicast address being queried in a group-specific or group-and-source-specific query.
 - **Resv (4 bits):** Reserved and not used.
 - **S (1 bit):** The suppress flag. If it is 1, the receivers of the query should suppress the normal timer updates.
-- **QRV (3 bits):** The querier's robustness variable, used to monitor the robustness of the network (Section 10.5).
+- **QRV (3 bits):** The querier's robustness variable, used to monitor the robustness of the network (Section 9.5).
 - **QQIC (8 bits):** The querier's query interval code, used to calculate the querier's query interval (QQI).
 - **Number of sources (16 bits):** The number of 32-bit unicast source addresses attached to the query; 0 in the general and group-specific queries and nonzero in the group-and-source-specific query.
 - **Source addresses:** The N source addresses, the origins of the multicast messages.
@@ -935,7 +873,7 @@ graph TD
 +---------------------------------------------------------------+
 ```
 
-*Figure 21. Format of the membership report message*
+*Figure 20. Format of the membership report message*
 
 A report message consists of Type 0x22, a checksum, the number of group records (M), and M group records of variable length. Each group record carries the responder's membership information for a single multicast group. Aux Data Len is the length of the auxiliary data (in 32-bit words; 0 means none), and Number of sources is the number of source addresses attached to the record. IGMP has not yet defined any auxiliary data. There are six record types, as in Table 10.
 
@@ -950,7 +888,7 @@ A report message consists of Type 0x22, a checksum, the number of group records 
 
 *Table 10. Types of group records*
 
-### 10.3 Operation at the Host
+### 9.3 Operation at the Host
 
 **Socket state:** Group management starts with the processes on a host connected to an interface. Each process, associated with a socket, has a record for each group from which it wishes to receive multicast messages. A record is in one of two modes: **include** or **exclude**. A record in include mode lists the unicast source addresses from which the group's messages are accepted, and a record in exclude mode lists the source addresses from which messages are not accepted. Include mode means "only these," and exclude mode means "all but these."
 
@@ -999,13 +937,13 @@ For the host of Table 11, group 226.14.5.2 has two exclude lists and one include
 
 1. If the interface timer set after a general query expires, the host sends a report containing one current-state record for each group in the interface state. The record type is Mode_Is_Include (1) or Mode_Is_Exclude (2), depending on the group's filter mode. If the records do not fit in one report, they are split over several reports.
 2. If a group timer set after a group-specific query expires, the host sends a report containing a single current-state record for that group, if and only if the group is still active.
-3. If a group timer set after a group-and-source-specific query expires, the host sends a single current-state record, if and only if the group is still active. Let A be the group's source list and B the list received in the query: if the group is in include mode, the record is Mode_Is_Include (1) with A ∩ B; if it is in exclude mode, the record is also Mode_Is_Include (1), with B − A, the queried sources that the interface does not exclude[3]. If the resulting source list is empty, no report is sent[3].
+3. If a group timer set after a group-and-source-specific query expires, the host sends a single current-state record, if and only if the group is still active. Let A be the group's source list and B the list received in the query: if the group is in include mode, the record is Mode_Is_Include (1) with A ∩ B; if it is in exclude mode, the record is also Mode_Is_Include (1), with B − A, the queried sources that the interface does not exclude[4]. If the resulting source list is empty, no report is sent[4].
 
-> **Note:** For the exclude-mode case, Forouzan gives the record type as Mode_Is_Exclude (2). The IGMPv3 specification sends Mode_Is_Include with B − A, because the querier asked about the sources in B and the record must state which of them the host still wants to receive[3].
+> **Note:** For the exclude-mode case, Forouzan gives the record type as Mode_Is_Exclude (2). The IGMPv3 specification sends Mode_Is_Include with B − A, because the querier asked about the sources in B and the record must state which of them the host still wants to receive[4].
 
 **Removal of report suppression:** In earlier versions of IGMP, a host that received a report sent by another host cancelled the corresponding timer in its interface state, suppressing its own report. IGMPv3 removed this mechanism for practical reasons.
 
-### 10.4 Operation at the Router
+### 9.4 Operation at the Router
 
 The duty of a multicast router, called a **querier** in IGMPv3, is much more complex than in earlier versions. A querier must handle the six types of group records contained in membership reports.
 
@@ -1028,7 +966,7 @@ A router sends queries and receives reports. Reports in response to general quer
 
 Forwarding is recommended in three cases. The first row is obvious: the source is in the include list, so at least one host on the network wants packets from this source. The sixth row is also clear: the mode is exclude and the source is not excluded, so at least one host wants to receive group messages from this source. The fourth row is less clear. The mode is exclude and the source is in the list, so the source should normally be excluded, but the packet is forwarded because the timer for this source has not yet expired. The source is excluded when its timer expires.
 
-### 10.5 Variables and Timers
+### 9.5 Variables and Timers
 
 **Maximum response time:** The maximum time allowed before sending a report in response to a query, determined by the 8-bit Max Resp Code field of the query. If the value is less than 128 (leftmost bit 0), it is an integer value; if it is 128 or more (leftmost bit 1), it is a floating-point value expressed with a 3-bit exponent and a 4-bit mantissa. In both cases the maximum response time is one tenth of a second times the computed value.
 
@@ -1042,11 +980,11 @@ Forwarding is recommended in three cases. The first row is obvious: the source i
 
 Here $`\mid`$ is a bitwise OR and $`\ll`$ is a left shift.
 
-**Querier's robustness variable (QRV):** The robustness variable tunes IGMP for the expected packet loss on a network. If the network is expected to be lossy, the value is increased, and IGMP is robust to QRV − 1 packet losses[3]. For example, to cover the possibility that a multicast router misses a state-change report, a host retransmits the report QRV − 1 more times after the first, at random intervals[3]. The default value is 2, which means one retransmission; the value must not be 0 and should not be 1[3]. The querier carries its value in the QRV field of its queries, and routers adopt the QRV of the most recent query as their own value. If the querier's value exceeds 7, the maximum of the 3-bit field, the field is set to 0, and a router that receives 0 uses the default or a configured value[3]. Forouzan describes QRV − 1 as the number of times a host sends a response to a query, so that a QRV of 5 means four responses.
+**Querier's robustness variable (QRV):** The robustness variable tunes IGMP for the expected packet loss on a network. If the network is expected to be lossy, the value is increased, and IGMP is robust to QRV − 1 packet losses[4]. For example, to cover the possibility that a multicast router misses a state-change report, a host retransmits the report QRV − 1 more times after the first, at random intervals[4]. The default value is 2, which means one retransmission; the value must not be 0 and should not be 1[4]. The querier carries its value in the QRV field of its queries, and routers adopt the QRV of the most recent query as their own value. If the querier's value exceeds 7, the maximum of the 3-bit field, the field is set to 0, and a router that receives 0 uses the default or a configured value[4]. Forouzan describes QRV − 1 as the number of times a host sends a response to a query, so that a QRV of 5 means four responses.
 
-**Querier's query interval:** The interval between general queries, with a default value of 125 seconds[3]. An administrator can change this default to control the traffic on the network.
+**Querier's query interval:** The interval between general queries, with a default value of 125 seconds[4]. An administrator can change this default to control the traffic on the network.
 
-### 10.6 Encapsulation and Compatibility with Older Versions
+### 9.6 Encapsulation and Compatibility with Older Versions
 
 An IGMP message is encapsulated in an IP datagram with protocol field value **2** and TTL field value **1**. Because the TTL is 1, IGMP messages do not leave the network. The destination IP address of the datagram depends on the type of message.
 
@@ -1106,7 +1044,7 @@ To be compatible with versions 1 and 2, IGMPv3 software also accepts the message
 | Destination unreachable | Codes 0-15 give the reason; codes 2 and 3 are created only by the destination host and the rest only by routers. |
 | Time exceeded | Code 0 reports TTL expiry by a router, and code 1 reports fragment reassembly timeout by the destination host. |
 | Redirection | A router tells a host on the same LAN about a better router and forwards the datagram instead of discarding it. |
-| Query messages | Only echo request and reply and timestamp request and reply are used; address mask and router solicitation and advertisement, among others, are deprecated. |
+| Query messages | Five pairs were designed: echo, timestamp, information, address mask, and router solicitation and advertisement; the information and address mask pairs were deprecated in 2013. |
 | Timestamp | The round-trip time is the sum of the sending and receiving times and is correct even if the clocks are not synchronized. |
 | ICMP checksum | Computed as the complement of the one's complement sum over the entire message, header and data. |
 | ping and traceroute | ping uses echo request and reply to find reachability and round-trip time; traceroute uses UDP probes with increasing TTL and time-exceeded and port-unreachable messages to find the route. |
@@ -1204,4 +1142,5 @@ To be compatible with versions 1 and 2, IGMPv3 software also accepts the message
 
 1. J. Mogul and S. Deering, "Path MTU Discovery," RFC 1191, Nov. 1990. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1191
 2. F. Gont, "Deprecation of ICMP Source Quench Messages," RFC 6633, May 2012. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6633
-3. B. Cain, S. Deering, I. Kouvelas, B. Fenner, and A. Thyagarajan, "Internet Group Management Protocol, Version 3," RFC 3376, Oct. 2002. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3376
+3. F. Gont and C. Pignataro, "Formally Deprecating Some ICMPv4 Message Types," RFC 6918, Apr. 2013. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6918
+4. B. Cain, S. Deering, I. Kouvelas, B. Fenner, and A. Thyagarajan, "Internet Group Management Protocol, Version 3," RFC 3376, Oct. 2002. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3376
