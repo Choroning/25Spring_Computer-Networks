@@ -240,13 +240,13 @@ QUIC separates the two roles. The position of data is given by the stream ID and
 
 A lost packet is not sent again as it was. The information carried by the frames of the lost packet is put into new frames and sent in a packet with a new packet number [5]. For example, if packet 2, which carried offsets 0-999 of stream B, is lost, the data of the same offsets 0-999 travels in packet 7. An acknowledgment for packet 7 cannot be for packet 2, so there is no ambiguity, and an RTT sample can be taken even from data sent again [8].
 
-An ACK frame carries several ranges of received packet numbers. Unlike the TCP SACK option, which holds at most four blocks because of the limited option space (Section 11.6 of Chapter 8), it can hold many ranges, so the sender knows exactly which packets were received and which were not even on a path with many losses. An ACK frame also reports the time by which the receiver deliberately delayed the acknowledgment, so the sender subtracts this time when estimating the RTT [8].
+An ACK frame carries several ranges of received packet numbers. Unlike the TCP SACK option, which holds at most four blocks because of the limited option space (Section 11.5 of Chapter 8), it can hold many ranges, so the sender knows exactly which packets were received and which were not even on a path with many losses. An ACK frame also reports the time by which the receiver deliberately delayed the acknowledgment, so the sender subtracts this time when estimating the RTT [8].
 
 ### 4.3 Loss Detection and Congestion Control
 
 Loss detection in RFC 9002 rewrites the methods of TCP on top of packet numbers [8]. An unacknowledged packet is declared lost when a packet sent after it has been acknowledged and one of the following two conditions holds.
 
-- **Packet threshold.** Its number is smaller than the largest acknowledged packet number by 3 or more. This corresponds to fast retransmit (Section 9.8 of Chapter 8), which declares a loss on three duplicate ACKs.
+- **Packet threshold.** Its number is smaller than the largest acknowledged packet number by 3 or more. This corresponds to fast retransmit (Section 9.4 of Chapter 8), which declares a loss on three duplicate ACKs.
 - **Time threshold.** It was sent longer ago than 9/8 of the RTT. This margin is kept so that packets arriving slightly out of order are not mistaken for losses.
 
 **Example.** A sender sent packets 1-6 in a row and only packet 2 was lost. When packet 3 is acknowledged, the largest acknowledged number is 3 and 3 - 2 = 1, so packet 2 is not yet lost. When packet 4 is acknowledged, 4 - 2 = 2. When packet 5 is acknowledged, 5 - 2 = 3 reaches the packet threshold, so the sender declares packet 2 lost and sends its data in packet 7.
