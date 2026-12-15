@@ -22,7 +22,7 @@ This repository archives lecture notes and coursework for the Computer Networks 
 <br><a name="about-this-repository"></a>
 ## 📝 About This Repository
 
-- `Lecture-Notes/` holds lecture notes arranged in chapters (`Ch##`) that follow the organization of Computer Networking: A Top-Down Approach, and `Ch23`-`Ch26` are supplementary units on topics outside the course plan.
+- `Lecture-Notes/` holds lecture notes arranged in chapters (`Ch##`) that follow the organization of Computer Networking: A Top-Down Approach, and `Ch23`-`Ch27` are supplementary units on topics outside the course plan.
 - `Coursework/` holds the code of the term project, Simple HTTP Server.
 - Every lecture note comes as an English (`.md`) and Korean (`.ko.md`) pair.
 

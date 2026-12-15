@@ -2,7 +2,7 @@
 
 [레포지토리 안내](README.ko.md) | [English](Course-Information.md) | [한국어](Course-Information.ko.md)
 
-> **최종 수정일:** 2026-12-08
+> **최종 수정일:** 2026-12-16
 
 ## 목차
 
@@ -90,6 +90,8 @@
 | 15주차 | 6/9, 6/10 | SNMP/HTTP/WWW | 기말고사, 종강 |
 | 16주차 | 6/16, 6/17 | 기말고사 | - |
 
+`Ch23`~`Ch27`은 강의계획서에 없는 주제를 보충한 단원이므로, 위 진도 표의 어느 주차에도 대응하지 않습니다.
+
 ---
 
 <br>
@@ -101,3 +103,4 @@
 | 교재 | B. A. Forouzan, *TCP/IP Protocol Suite*, 4th ed. New York, NY, USA: McGraw-Hill, 2010. |
 | 주 참고 도서 | J. F. Kurose and K. W. Ross, *Computer Networking: A Top-Down Approach*, 7th ed. Hoboken, NJ, USA: Pearson, 2017. |
 | 강의자료 | 교수자가 제공한 장별 슬라이드와 필기본, 학생 발표 자료 |
+| 보충 단원 참고 자료 | 3GPP TS 23.401(E-UTRAN 접속을 위한 GPRS 개선), 3GPP TS 23.501(5G 시스템 구조), RFC 9000(QUIC), RFC 9114(HTTP/3) |

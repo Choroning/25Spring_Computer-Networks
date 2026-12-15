@@ -2,7 +2,7 @@
 
 [Repository Guide](README.md) | [English](Course-Information.md) | [한국어](Course-Information.ko.md)
 
-> **Last Updated:** 2026-12-08
+> **Last Updated:** 2026-12-16
 
 ## Table of Contents
 
@@ -90,6 +90,8 @@
 | W15 | 6/9, 6/10 | SNMP/HTTP/WWW | Final exam, end of term |
 | W16 | 6/16, 6/17 | Final exam | - |
 
+`Ch23`-`Ch27` are supplementary units on topics outside the syllabus, so they correspond to no week in the progress table above.
+
 ---
 
 <br>
@@ -101,3 +103,4 @@
 | Textbook | B. A. Forouzan, *TCP/IP Protocol Suite*, 4th ed. New York, NY, USA: McGraw-Hill, 2010. |
 | Main Reference | J. F. Kurose and K. W. Ross, *Computer Networking: A Top-Down Approach*, 7th ed. Hoboken, NJ, USA: Pearson, 2017. |
 | Lecture Slides | Chapter slides and annotated copies provided by the instructor, and student presentation materials |
+| Supplementary-Unit Reference | 3GPP TS 23.401 (GPRS enhancements for E-UTRAN access), 3GPP TS 23.501 (System architecture for the 5G System), RFC 9000 (QUIC), RFC 9114 (HTTP/3) |
