@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 3; TCP/IP Protocol Suite, Forouzan, Ch 4, 13, 15
 
@@ -64,6 +64,7 @@
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -626,6 +627,8 @@ TCP's AIMD algorithm was developed from a tremendous amount of engineering insig
 
 > **Note:** **TCP Vegas.** Whereas Reno reacts after experiencing loss, the TCP Vegas algorithm attempts to avoid congestion while maintaining good throughput. Its basic idea is (1) to detect congestion in the routers between source and destination before packet loss occurs, and (2) to lower the sending rate linearly when imminent packet loss is detected. Imminent packet loss is predicted by observing the RTT: the longer the RTT of the packets, the greater the congestion in the routers. This is the delay-based end-to-end congestion control mentioned in Section 3.1.
 
+> **Note:** **BBR.** TCP Tahoe and TCP Reno take loss as the signal of congestion. BBR (Bottleneck Bandwidth and Round-trip propagation time), published by Cardwell et al. in 2016, sets its sending rate from a model of the path instead of reacting to loss [1]. From measured delivery rates and round-trip times, the sender estimates the bottleneck bandwidth and the round-trip propagation time, matches its sending rate to that bandwidth, and keeps the data in flight near the product of the two [2]. A loss-based scheme grows its window until the bottleneck buffer overflows, so queuing delay grows when the buffer is large, and it also slows down on losses unrelated to congestion. BBR aims to lower delay and raise throughput in these cases [2]. Google stated in 2017 that BBR powered TCP traffic from google.com and raised YouTube network throughput by 4% on average [3]; open-source implementations exist for TCP and QUIC (Chapter 27) [2].
+
 ### 8.2 Long-Term Average Throughput
 
 Given the sawtooth behavior, it is natural to ask what the average throughput, that is, the average rate, of a long-lived TCP connection might be. This analysis ignores the slow-start phases that occur after timeouts, which are typically very short because the sender grows out of them exponentially fast. During a particular round-trip interval, the rate at which TCP sends data is a function of the congestion window and the current RTT. When the window size is w bytes and the current round-trip time is RTT seconds, TCP's transmission rate is roughly w/RTT. TCP then probes for additional bandwidth by increasing w by 1 MSS each RTT until a loss event occurs. Denote by W the value of w when a loss event occurs. Assuming that RTT and W are approximately constant over the duration of the connection, the TCP transmission rate ranges from W/(2 × RTT) to W/RTT.
@@ -899,3 +902,13 @@ Transport-layer protocols other than TCP may also use network-layer-signaled ECN
    The router marks congestion in the ECN bits of the Type of Service field of the header of a passing IP datagram. When the receiver's TCP receives the marked datagram, it sets the ECE bit of the ACK segment it sends to the sender. When the sender's TCP receives an ACK with ECE set, it halves cwnd, as it would on a fast retransmit, and sets the CWR bit of the next segment it sends to announce that the window has been reduced. Because the congestion indication returns to the sender via the receiver, this corresponds to network feedback via the receiver.
 
    </details>
+
+---
+
+<br>
+
+## References
+
+1. N. Cardwell, Y. Cheng, C. S. Gunn, S. H. Yeganeh, and V. Jacobson, "BBR: Congestion-Based Congestion Control," *ACM Queue*, vol. 14, pp. 20-53, Sep.-Oct. 2016. [Online]. Available: https://research.google/pubs/bbr-congestion-based-congestion-control-2/
+2. N. Cardwell, I. Swett, and J. Beshay, Eds., "BBR Congestion Control," IETF, Internet-Draft draft-ietf-ccwg-bbr-07, Nov. 2026, work in progress. [Online]. Available: https://www.ietf.org/archive/id/draft-ietf-ccwg-bbr-07.txt
+3. N. Cardwell and Y. Cheng, "TCP BBR congestion control comes to GCP - your Internet just got faster," Google Cloud Blog, Jul. 21, 2017. [Online]. Available: https://cloud.google.com/blog/products/networking/tcp-bbr-congestion-control-comes-to-gcp-your-internet-just-got-faster

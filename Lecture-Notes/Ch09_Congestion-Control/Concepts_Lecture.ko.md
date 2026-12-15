@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-18
+> **최종 수정일:** 2026-12-16
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 3; TCP/IP Protocol Suite, Forouzan, Ch 4, 13, 15
 
@@ -64,6 +64,7 @@
 - [개념 적용](#개념-적용)
 - [요약](#요약)
 - [점검 문제](#점검-문제)
+- [참고 문헌](#참고-문헌)
 
 ---
 
@@ -626,6 +627,8 @@ TCP의 AIMD 알고리즘은 실제 운영 네트워크에서 혼잡 제어를 �
 
 > **참고:** **TCP Vegas.** Reno가 손실을 겪은 뒤에 대응하는 것과 달리, TCP Vegas 알고리즘은 좋은 처리량을 유지하면서 혼잡을 피하려 한다. 기본 아이디어는 (1) 패킷 손실이 일어나기 전에 출발지와 목적지 사이의 라우터에서 혼잡을 감지하고, (2) 패킷 손실이 임박했다고 감지되면 송신 속도를 선형으로 낮추는 것이다. 임박한 손실은 RTT를 관찰하여 예측한다. 패킷의 RTT가 길수록 라우터의 혼잡이 심하다. 3.1절에서 말한 지연 기반의 종단 간 혼잡 제어가 이것이다.
 
+> **참고:** **BBR.** TCP Tahoe와 TCP Reno는 손실을 혼잡의 신호로 삼는다. Cardwell 등이 2016년에 발표한 BBR(Bottleneck Bandwidth and Round-trip propagation time)은 손실에 반응하는 대신 경로의 모형을 만들어 송신 속도를 정한다 [1]. 송신자는 확인 응답으로 측정한 전달 속도와 왕복 시간에서 병목 링크의 대역폭과 왕복 전파 시간을 추정하고, 송신 속도를 추정한 대역폭에 맞추며 전송 중인 데이터의 양을 두 추정값의 곱 가까이로 유지한다 [2]. 손실 기반 방식은 병목 버퍼가 넘칠 때까지 윈도우를 키우므로 버퍼가 크면 큐잉 지연이 커지고, 혼잡과 무관한 손실에도 속도를 줄인다. BBR은 이런 경우에 지연을 줄이고 처리량을 높이려 한다 [2]. Google은 2017년에 BBR이 google.com의 TCP 트래픽을 나르고 YouTube의 네트워크 처리량을 평균 4% 높였다고 밝혔고 [3], TCP와 QUIC(27장)의 공개 구현이 있다 [2].
+
 ### 8.2 장기 평균 처리량
 
 톱니 모양의 동작을 보면, 오래 지속되는 TCP 연결의 평균 처리량, 즉 평균 속도가 얼마인지 묻는 것이 자연스럽다. 이 분석에서는 타임아웃 뒤의 느린 시작 구간을 무시한다. 송신자가 그 구간을 지수적으로 빠르게 벗어나므로 보통 매우 짧기 때문이다. 어느 왕복 구간 동안 TCP가 데이터를 보내는 속도는 혼잡 윈도우와 현재 RTT의 함수이다. 윈도우 크기가 w바이트이고 현재 왕복 시간이 RTT초이면 TCP의 전송 속도는 대략 w/RTT이다. TCP는 손실 사건이 일어날 때까지 RTT마다 w를 1 MSS씩 키우며 대역폭을 더 탐색한다. 손실 사건이 일어날 때의 w의 값을 W라 한다. 연결이 지속되는 동안 RTT와 W가 거의 일정하다고 가정하면, TCP의 전송 속도는 W/(2 × RTT)와 W/RTT 사이에서 변한다.
@@ -899,3 +902,13 @@ TCP 말고도 다른 전송 계층 프로토콜이 네트워크 계층이 알린
    라우터는 지나가는 IP 데이터그램 헤더의 서비스 유형 필드에 있는 ECN 비트에 혼잡을 표시한다. 수신자의 TCP는 표시된 데이터그램을 받으면 송신자에게 보내는 ACK 세그먼트의 ECE 비트를 설정한다. 송신자의 TCP는 ECE가 설정된 ACK를 받으면 빠른 재전송 때처럼 cwnd를 절반으로 줄이고, 다음에 보내는 세그먼트의 CWR 비트를 설정하여 윈도우를 줄였음을 알린다. 혼잡 표시가 수신자를 거쳐 송신자에게 돌아가므로, 수신자를 거친 네트워크 피드백에 해당한다.
 
    </details>
+
+---
+
+<br>
+
+## 참고 문헌
+
+1. N. Cardwell, Y. Cheng, C. S. Gunn, S. H. Yeganeh, and V. Jacobson, "BBR: Congestion-Based Congestion Control," *ACM Queue*, vol. 14, pp. 20-53, Sep.-Oct. 2016. [Online]. Available: https://research.google/pubs/bbr-congestion-based-congestion-control-2/
+2. N. Cardwell, I. Swett, and J. Beshay, Eds., "BBR Congestion Control," IETF, Internet-Draft draft-ietf-ccwg-bbr-07, Nov. 2026, work in progress. [Online]. Available: https://www.ietf.org/archive/id/draft-ietf-ccwg-bbr-07.txt
+3. N. Cardwell and Y. Cheng, "TCP BBR congestion control comes to GCP - your Internet just got faster," Google Cloud Blog, Jul. 21, 2017. [Online]. Available: https://cloud.google.com/blog/products/networking/tcp-bbr-congestion-control-comes-to-gcp-your-internet-just-got-faster
