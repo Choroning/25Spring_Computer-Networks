@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 6; TCP/IP Protocol Suite, Forouzan, Ch 3, 6, 7
 
@@ -29,18 +29,12 @@
   - [3.1 PPP Layers and Frame](#31-ppp-layers-and-frame)
   - [3.2 LCP and NCP](#32-lcp-and-ncp)
   - [3.3 PPPoE](#33-pppoe)
-- [4. Switched WANs](#4-switched-wans)
+- [4. Switched WANs: X.25 and Frame Relay](#4-switched-wans-x25-and-frame-relay)
   - [4.1 Switched WANs as a Connection-Oriented Technology](#41-switched-wans-as-a-connection-oriented-technology)
-  - [4.2 X.25](#42-x25)
-  - [4.3 Frame Relay](#43-frame-relay)
-  - [4.4 X.25 versus Frame Relay](#44-x25-versus-frame-relay)
+  - [4.2 X.25 and Frame Relay](#42-x25-and-frame-relay)
 - [5. ATM](#5-atm)
-  - [5.1 Design Goals](#51-design-goals)
-  - [5.2 Cell Networks and Multiplexing](#52-cell-networks-and-multiplexing)
-  - [5.3 ATM Architecture and Virtual Connections](#53-atm-architecture-and-virtual-connections)
-  - [5.4 ATM Layers](#54-atm-layers)
-  - [5.5 AAL5 and the ATM Cell](#55-aal5-and-the-atm-cell)
-  - [5.6 IP over ATM](#56-ip-over-atm)
+  - [5.1 Cell Networks and Multiplexing](#51-cell-networks-and-multiplexing)
+  - [5.2 Virtual Connections and the AAL](#52-virtual-connections-and-the-aal)
 - [6. Link Virtualization and MPLS](#6-link-virtualization-and-mpls)
   - [6.1 Viewing a Network as a Link](#61-viewing-a-network-as-a-link)
   - [6.2 The MPLS Header and Label-Switched Routers](#62-the-mpls-header-and-label-switched-routers)
@@ -110,14 +104,7 @@ In other words, many links of the Internet are not newly laid dedicated lines bu
 
 > **Definition:** A **T-1 line** is a digital telephone carrier designed to time-division multiplex 24 digitized voice channels, with a data rate of 1.544 Mbps.
 
-**T lines** are standard digital telephone carriers originally designed to multiplex digitized voice channels. They later also came to carry data from a residence or an organization to the Internet, or to serve as physical links between the nodes of a switched WAN. They are commercially available at two data rates, T-1 and T-3.
-
-| Line | Rate (Mbps) |
-|:-----|:-----|
-| T-1 | 1.544 |
-| T-3 | 44.736 |
-
-*Table 1. Rates of T lines*
+**T lines** are standard digital telephone carriers originally designed to multiplex digitized voice channels. They later also came to carry data from a residence or an organization to the Internet, or to serve as physical links between the nodes of a switched WAN. They were commercially offered at two data rates, T-1 (1.544 Mbps) and T-3 (44.736 Mbps), and a T-3 line is equivalent to 28 T-1 lines.
 
 The T-1 rate follows from its frame structure. Each of the 24 voice channels is sampled, each sample is digitized to 8 bits, and one extra bit is added for synchronization, which makes a frame 193 bits long. Sending 8000 such frames per second gives the following rate.
 
@@ -137,32 +124,23 @@ The T-1 rate follows from its frame structure. Each of the 24 voice channels is 
 
 *Figure 2. Structure of a T-1 frame*
 
-When a T-1 line is used to connect to the Internet, all or part of its capacity can be used to send digital data. A T-3 line runs at 44.736 Mbps and is equivalent to 28 T-1 lines. Many subscribers do not need the entire capacity of a T line, so telephone companies offer **fractional T line** services, which allow several subscribers to share one line by multiplexing their transmissions.
-
 ### 2.2 SONET
 
 > **Definition:** **SONET (Synchronous Optical Network)** is a high-speed data carrier standard created by ANSI for the use of fiber-optic cable, which defines a hierarchy of electrical STS signals and optical OC signals and transmits 8000 frames per second.
 
-The high bandwidth of fiber-optic cable suits today's high-rate technologies such as video conferencing as well as carrying many lower-rate technologies at the same time. SONET first defines a set of electrical signals called **synchronous transport signals (STSs)** and then converts them into optical signals called **optical carriers (OCs)**. The optical signals are transmitted at 8000 frames per second, so one frame lasts 125 μs.
+SONET first defines a set of electrical signals called **synchronous transport signals (STSs)** and then converts them into optical signals called **optical carriers (OCs)**. The optical signals are transmitted at 8000 frames per second, so one frame lasts 125 μs. Table 1 shows part of this hierarchy.
 
-| STS | OC | Rate (Mbps) | STS | OC | Rate (Mbps) |
-|:-----|:-----|:-----|:-----|:-----|:-----|
-| STS-1 | OC-1 | 51.840 | STS-24 | OC-24 | 1244.160 |
-| STS-3 | OC-3 | 155.520 | STS-36 | OC-36 | 1866.240 |
-| STS-9 | OC-9 | 466.560 | STS-48 | OC-48 | 2488.320 |
-| STS-12 | OC-12 | 622.080 | STS-96 | OC-96 | 4976.640 |
-| STS-18 | OC-18 | 933.120 | STS-192 | OC-192 | 9953.280 |
+| STS | OC | Rate (Mbps) |
+|:-----|:-----|:-----|
+| STS-1 | OC-1 | 51.840 |
+| STS-3 | OC-3 | 155.520 |
+| STS-12 | OC-12 | 622.080 |
+| STS-48 | OC-48 | 2488.320 |
+| STS-192 | OC-192 | 9953.280 |
 
-*Table 2. SONET rates*
+*Table 1. SONET rates*
 
-The rate of STS-n is n times that of STS-1. The lowest level of the hierarchy, STS-1 at 51.840 Mbps, is faster than a T-3 line at 44.736 Mbps. One STS-1 frame carries 51.84 × 10⁶ / 8000 = 6480 bits, or 810 bytes.
-
-The advantages of SONET are as follows.
-
-- **125 μs frames:** 8000 frames per second matches the voice sampling period, which suits the multiplexing of digital voice channels.
-- **Efficient multiplexing:** Lower-rate signals can be combined systematically into higher-rate signals.
-- **High reliability:** Overhead for operations and maintenance carried in the frame raises the reliability of the network.
-- **Cost-effectiveness:** New network architectures can be realized cost-effectively.
+The rate of STS-n is n times that of STS-1. The lowest level of the hierarchy, STS-1 at 51.840 Mbps, is faster than a T-3 line at 44.736 Mbps. One STS-1 frame carries 51.84 × 10⁶ / 8000 = 6480 bits, or 810 bytes. The 125 μs frame period equals the voice sampling period, which suits the multiplexing of digital voice channels; lower-rate signals can be combined systematically into higher-rate signals; and overhead for operations and maintenance carried in the frame raises the reliability of the network.
 
 ---
 
@@ -197,7 +175,7 @@ The numbers below Figure 3 are the field sizes in bytes.
 | Data | Variable | User data or other information |
 | FCS | 2 or 4 bytes | A 2-byte or 4-byte CRC for error detection (Chapter 18) |
 
-*Table 3. Fields of a PPP frame*
+*Table 2. Fields of a PPP frame*
 
 ### 3.2 LCP and NCP
 
@@ -230,7 +208,7 @@ PPP was originally designed to connect a single user to the Internet through a c
 
 <br>
 
-## 4. Switched WANs
+## 4. Switched WANs: X.25 and Frame Relay
 
 ### 4.1 Switched WANs as a Connection-Oriented Technology
 
@@ -239,72 +217,24 @@ Switched WAN technology differs from LAN technology in several ways.
 - **Topology:** Instead of a star topology, switches are used to create multiple paths.
 - **Connection orientation:** LAN technology is connectionless; there is no relationship between the packets a sender sends to a receiver. Switched WAN technology is connection-oriented. Before a sender can send a packet, a connection must be established between the sender and the receiver, and the established connection is assigned an identifier (sometimes called a label) used during the transmission. The connection is formally terminated when the transmission is over. This connection identifier is used instead of the source and destination addresses of LAN technology. This is the same as the virtual-circuit approach of Chapter 10.
 
-### 4.2 X.25
+### 4.2 X.25 and Frame Relay
 
 > **Definition:** **X.25** is a packet-switched WAN protocol introduced in the 1970s, the first to become popular in Europe and the United States, which provides an end-to-end service with the virtual-circuit approach.
 
-X.25 was mostly used as a public network connecting individual computers or LANs, and it provides an end-to-end service. Its packet switching follows the virtual-circuit approach, with two kinds of virtual circuits.
+X.25 had two kinds of virtual circuits: the **SVC (switched virtual circuit)**, set up for each communication and released when it ends, and the **PVC (permanent virtual circuit)**, set up in advance and kept in use. A **DTE (data terminal equipment)** such as a user's computer accessed the packet-switching network through a **DCE (data circuit-terminating equipment)**. X.25 was also used as a WAN to carry IP packets, but it conflicted with IP in two ways.
 
-- **SVC (switched virtual circuit):** A connection is set up for each communication and released when it ends.
-- **PVC (permanent virtual circuit):** A connection is set up in advance and kept in use.
-
-The equipment connected to an X.25 network falls into two kinds.
-
-- **DTE (data terminal equipment):** Packet-mode user terminals, that is, data terminal equipment such as a user's computer.
-- **DCE (data circuit-terminating equipment):** Equipment that connects a DTE to the packet-switching network.
-
-```mermaid
-graph LR
-    D1["DTE<br/>(user terminal)"] -- "X.25" --- C1["DCE"]
-    C1 --- PN(("Packet-switching<br/>network"))
-    PN --- C2["DCE"]
-    C2 -- "X.25" --- D2["DTE<br/>(user terminal)"]
-```
-
-*Figure 5. DTEs and DCEs of an X.25 network*
-
-X.25 was used as a WAN to carry IP packets from one part of the Internet to another, but there was always a conflict between IP and X.25.
-
-- **Conflicting layers:** IP is a third-layer (network-layer) protocol, so an IP packet is supposed to be carried in a second-layer (data-link-layer) frame. X.25, designed before the Internet, is a three-layer protocol with its own network layer. IP packets therefore had to be encapsulated in X.25 network-layer packets to be carried from one side of the network to the other. This is like a person who has a car but must load it onto a truck to get to the destination.
-- **Excessive error control:** X.25 was designed when transmission media were not very reliable (optical fiber was not used). It therefore performs extensive error control, which makes transmission very slow and unsuited to the ever-increasing demand for speed.
-
-### 4.3 Frame Relay
+- **Conflicting layers:** X.25, designed before the Internet, is a three-layer protocol with its own network layer, so IP packets, which belong to the third layer, had to be encapsulated again in X.25 network-layer packets.
+- **Excessive error control:** Designed when transmission media were not very reliable, it performed extensive error control on every link, which made transmission slow and unsuited to the growing demand for speed.
 
 > **Definition:** **Frame Relay** is a switched WAN technology designed to replace X.25, which provides only physical-layer and data-link-layer service and performs no error checking or acknowledgment at the data link layer.
 
-Frame Relay has the following advantages over X.25.
+Frame Relay exploits the fact that the quality of transmission media, especially optical media, had improved and errors had become rare. It leaves all error checking to upper-layer protocols, so it was faster than X.25 and ran at T-1 to T-3 rates. Several virtual circuits distinguished by a **DLCI (data link connection identifier)** share one access link, so a user could reach several destinations without leasing a line for each. With **bandwidth on demand**, which guarantees an average rate that can be exceeded when needed, it also accepted **bursty data**, which a fixed-rate T-1 line cannot handle.
 
-- **High data rate:** It was originally designed to provide 1.544 Mbps, equivalent to a T-1 line, but most later implementations could handle up to 44.736 Mbps, equivalent to a T-3 line.
-- **Low cost (mesh connectivity):** Several virtual circuits are carried over one physical access link, so a user can be connected to several destinations in a mesh without laying a dedicated line between every pair.
-- **Bursty data and bandwidth on demand:** Some services offered by WAN providers assume that the user needs a fixed rate. A T-1 line is designed for a user who uses 1.544 Mbps consistently, so it does not suit users who send **bursty data**, whose rate is not fixed. For example, if a user sends at 6 Mbps for 2 seconds, 0 Mbps for 7 seconds, and 3.44 Mbps for 1 second, the total over 10 seconds is 6 × 2 + 0 × 7 + 3.44 × 1 = 15.44 Mb, so the average rate is still 1.544 Mbps. A T-1 line, however, is designed for fixed-rate data and cannot meet such a demand. Bursty data require **bandwidth on demand**, with different bandwidth allocations at different times. Frame Relay guarantees the user an average rate that can be exceeded when needed.
-- **Less overhead due to improved transmission media:** The quality of transmission media, especially optical media, has improved greatly and errors have become rare, so there is no need for a WAN that spends time and resources checking and double-checking potential errors. Frame Relay performs no error checking and requires no acknowledgment at the data link layer. All error checking is left to the network-layer and transport-layer protocols that use Frame Relay's service.
+![Figure 5. Hop-by-hop processing in X.25 and in Frame Relay](../../images/Ch21_Chap03_p47.png)
 
-In Frame Relay, the connection identifier that identifies a virtual circuit is called the **DLCI (data link connection identifier)**.
+*Figure 5. Hop-by-hop processing in X.25 and in Frame Relay*
 
-![Figure 6. Frame Relay virtual circuits distinguished by DLCI on each access link](../../images/Ch21_Chap03_p46.png)
-
-*Figure 6. Frame Relay virtual circuits distinguished by DLCI on each access link*
-
-In Figure 6, user A is connected to the network by a single access link, yet it sends frames to B over the virtual circuit with DLCI = 1 and to E over the virtual circuit with DLCI = 2. Likewise, E sends to C over the virtual circuit with DLCI = 3, and B sends to D over the virtual circuit with DLCI = 4. A user is connected to several destinations through one access link without leasing a separate line for each destination, which lowers cost.
-
-### 4.4 X.25 versus Frame Relay
-
-![Figure 7. Hop-by-hop processing in X.25 and in Frame Relay](../../images/Ch21_Chap03_p47.png)
-
-*Figure 7. Hop-by-hop processing in X.25 and in Frame Relay*
-
-In (a) X.25 of Figure 7, when data from the network layer are sent in data-link-layer frames, a data-link-layer acknowledgment (Frame ACK) returns on every link (between the source and a node, between nodes, and between a node and the destination). The network-layer acknowledgment (ACK) is also carried hop by hop in data link frames, and those frames are in turn acknowledged with Frame ACKs. Checking acknowledgments at every delivery makes it slow. In (b) Frame Relay, only the data frames are relayed through the nodes, with no hop-by-hop acknowledgments, so it is fast.
-
-| Feature | X.25 | Frame Relay |
-|:-----|:-----|:-----|
-| Layers of operation | Physical, data link, network (three layers) | Physical, data link (two layers) |
-| Carrying IP packets | Re-encapsulated in X.25 network-layer packets | Carried directly in data link frames |
-| Hop-by-hop error control and acknowledgment | Extensive | None (left to upper layers) |
-| Transmission media at design time | Unreliable media | Reliable optical media |
-| Speed | Slow | Fast (T-1 to T-3 level) |
-| Bursty data | Not considered | Bandwidth on demand |
-
-*Table 4. Comparison of X.25 and Frame Relay*
+In (a) X.25 of Figure 5, a data-link-layer acknowledgment (Frame ACK) returns on every link (between the source and a node, between nodes, and between a node and the destination), and the network-layer acknowledgment (ACK) is also carried hop by hop in frames that are in turn acknowledged with Frame ACKs. In (b) Frame Relay, only the data frames are relayed through the nodes, with no hop-by-hop acknowledgments. The two technologies differ in where reliability is ensured. X.25 corrected errors on every link, while Frame Relay, once the media had become reliable, left that work to the upper layers at the ends. This points in the same direction as the Internet's design, which leaves reliable delivery to TCP at the end hosts (Chapter 8).
 
 ---
 
@@ -312,167 +242,29 @@ In (a) X.25 of Figure 7, when data from the network layer are sent in data-link-
 
 ## 5. ATM
 
-**ATM (Asynchronous Transfer Mode)** is the **cell relay** protocol designed by the ATM Forum and adopted by the ITU-T.
+**ATM (Asynchronous Transfer Mode)** is the **cell relay** protocol designed by the ATM Forum and adopted by the ITU-T, which aimed at a connection-oriented switched WAN over high-speed media such as optical fiber.
 
-### 5.1 Design Goals
+> **Definition:** An **ATM cell** is the basic unit of data exchanged in an ATM network, a small fixed-size block of data made up of a 5-byte header and a 48-byte payload, 53 bytes in total.
 
-Among the challenges faced by the designers of ATM, six stand out.
+### 5.1 Cell Networks and Multiplexing
 
-1. A transmission system is needed that optimizes the use of high-data-rate transmission media, in particular optical fiber.
-2. It must interface with existing systems such as the various packet networks and provide wide area interconnectivity between them without lowering their effectiveness or requiring their replacement.
-3. It must be implementable inexpensively so that cost is not a barrier to adoption. If ATM is to become the backbone of international communications, it must be available at low cost to every user who wants it.
-4. It must work with and support the existing telecommunications hierarchies, such as local loops, local providers, and long-distance carriers.
-5. It must be connection-oriented to ensure accurate and predictable delivery.
-6. It must move as many functions as possible to hardware and eliminate as many software functions as possible, for speed.
+ATM is a **cell network**, which carries all data in small cells of the same size. When packets of different sizes are multiplexed, a small packet on another input must wait a long time behind a large packet that occupies the output link, which is unfair to small delay-sensitive packets such as real-time voice. When all data are divided into cells of the same size, the cells X, Y, Z and A, B, C of the two inputs are output alternately as in Figure 6, and no input waits long behind the large data of another.
 
-### 5.2 Cell Networks and Multiplexing
+![Figure 6. Multiplexing in a cell network](../../images/Ch21_Chap03_p49b.png)
 
-> **Definition:** An **ATM cell** is a small block of data of fixed size that is the basic unit of data exchange in an ATM network, 53 bytes in total with a 5-byte header and a 48-byte payload.
+*Figure 6. Multiplexing in a cell network*
 
-ATM is a **cell network**. In a cell network, all data are loaded into identical cells that are transmitted with complete predictability and uniformity. Cells are multiplexed with other cells and routed through the cell network. Because all cells are the same size and small, the problems associated with multiplexing packets of different sizes are avoided. In short, a cell network divides data into pieces of a fixed size before sending them.
+The multiplexer fills fixed cell-size slots with a cell from any input channel that has one. This is called **asynchronous time-division multiplexing**, which is where the name asynchronous transfer mode comes from. Slots are not assigned to channels in advance as in synchronous TDM (Chapter 18), so no slot is wasted because a channel is empty. The price is a 5-byte header on every cell, an overhead that always stays at 5/53 ≈ 9.4%. The smaller the cell, the lower the multiplexing delay and the higher the header overhead.
 
-![Figure 8. Multiplexing packets of different sizes](../../images/Ch21_Chap03_p49a.png)
+### 5.2 Virtual Connections and the AAL
 
-*Figure 8. Multiplexing packets of different sizes*
+ATM identifies a virtual connection with a two-level hierarchical identifier. The **VPI (virtual path identifier)** selects a virtual path between two switches, the **VCI (virtual circuit identifier)** selects a virtual circuit inside that virtual path, and one virtual connection is defined by a VPI and VCI pair. A switch treats this pair as a label and forwards cells by it.
 
-In Figure 8, input 1 has a large packet X and input 2 has small packets A, B, and C. Once the multiplexer starts sending X, the output carries A followed by X, and B and C must wait until all of X has been sent. When frames differ in size, small packets are delayed for a long time behind large ones, which is unfair to small delay-sensitive packets such as real-time voice.
+The ATM standard defines three layers, from the top: the **AAL (application adaptation layer)**, the ATM layer, and the physical layer. The AAL is used only at the end points and divides upper-layer data into 48-byte segments, and the ATM layer adds a 5-byte header to each segment to make a cell. The switches inside the network use only the ATM layer and the physical layer. The Internet uses AAL5, the AAL for connectionless packets, for IP datagrams; AAL5 adds an 8-byte trailer and padding to an IP packet and divides it into 48-byte segments.
 
-![Figure 9. Multiplexing in a cell network](../../images/Ch21_Chap03_p49b.png)
+If an IP datagram were placed directly in a single cell, removing the 20-byte IP header and the 5-byte ATM header would leave only 53 − 5 − 20 = 27 bytes of data, an efficiency of 27/53 ≈ 51%. When a 1500-byte datagram is sent with AAL5, the 1508 bytes including the trailer are divided into 32 cells (28 bytes of padding) and sent as 32 × 53 = 1696 bytes, so the efficiency is 1500/1696 ≈ 88%. The reason is that the IP header overhead is shared by many cells.
 
-*Figure 9. Multiplexing in a cell network*
-
-When all data are divided into cells of the same size, as in Figure 9, the cells X, Y, Z and A, B, C of the two inputs are output alternately, and no input waits long behind the large data of another input.
-
-ATM multiplexes cells coming from different channels with **asynchronous time-division multiplexing**, which is why it is called Asynchronous Transfer Mode. The multiplexer uses fixed-size slots the size of a cell and fills a slot with a cell from any input channel that has one; the slot is empty if none of the channels has a cell to send. Unlike synchronous TDM (Chapter 18), slots are not permanently assigned to channels, so no slots are wasted on idle channels.
-
-```text
-  Input 1:  A3   A2   A1
-  Input 2:       B2   B1
-  Input 3:  C3   C2   C1
-                               Output (the cell sent first is on the right)
-                       ──►  ... │ C3 │ B2 │ A3 │ C2 │ B1 │ A2 │ C1 │ A1 │
-```
-
-*Figure 10. An example of asynchronous TDM of the cells of three inputs*
-
-Figure 10 shows the case where input 2 has no cell at the first clock tick (an empty input slot), so the multiplexer fills that slot with a cell from input 3. The output order is A1, C1, A2, B1, C2, A3, B2, C3, and once the cells of all channels have been multiplexed, the output slots are empty.
-
-### 5.3 ATM Architecture and Virtual Connections
-
-ATM is a switched network. User access devices, called **end points**, are connected to the switches inside the network, and the switches are connected to each other by high-speed communication channels. A connection between two end points is made at three levels.
-
-- **Transmission path (TP):** The physical connection (wire, cable, satellite, and so on) between an end point and a switch or between two switches. If two switches are thought of as two cities, the transmission path is the set of all highways directly connecting the two cities.
-- **Virtual path (VP):** A division of a transmission path that provides a connection or a set of connections between two switches. Each highway connecting the two cities is a virtual path. It bundles together virtual circuits whose paths are partly the same.
-- **Virtual circuit (VC):** The logical connection followed by all cells belonging to one message, which keep their original order until they reach their destination. The lanes of a highway are the virtual circuits.
-
-```text
-                    Transmission path (TP)
-  ┌───────────────────────────────────────────────────┐
-  │  VP (VPI = 14)  ═══ VC (VCI = 21) ═══             │
-  │                 ═══ VC (VCI = 32) ═══             │
-  │                 ═══ VC (VCI = 45) ═══             │
-  │  VP (VPI = 18)  ═══ VC (VCI = 21) ═══             │
-  │                 ═══ VC (VCI = 32) ═══             │
-  │                 ═══ VC (VCI = 45) ═══             │
-  └───────────────────────────────────────────────────┘
-  One virtual connection is defined by a (VPI, VCI) pair (e.g., (14, 21))
-```
-
-*Figure 11. Relationship of transmission paths, virtual paths, and virtual circuits*
-
-In a virtual-circuit network, the virtual connections must be identified to route data from one end point to another. ATM uses a hierarchical identifier with two levels for this. The **VPI (virtual path identifier)** defines a specific virtual path, and the **VCI (virtual circuit identifier)** defines a particular virtual circuit inside that virtual path. All virtual connections bundled into one virtual path have the same VPI. A virtual connection is thus defined by a pair of numbers, the VPI and the VCI.
-
-### 5.4 ATM Layers
-
-The ATM standard defines three layers, from top to bottom: the **application adaptation layer (AAL)**, the ATM layer, and the physical layer.
-
-```text
-  ┌──────────┬──────────┬──────────┬──────────┐
-  │   AAL1   │   AAL2   │  AAL3/4  │   AAL5   │
-  ├──────────┴──────────┴──────────┴──────────┤
-  │                ATM layer                  │
-  ├───────────────────────────────────────────┤
-  │              Physical layer               │
-  └───────────────────────────────────────────┘
-```
-
-*Figure 12. Layers of ATM*
-
-> **Definition:** The **application adaptation layer (AAL)** is the top layer of ATM, which lets existing networks such as packet networks connect to ATM facilities by accepting upper-layer transmissions, mapping them into fixed-size ATM cells, and reassembling them into their original formats at the receiver.
-
-The AAL accepts transmissions of any type, such as voice, data, audio, and video, at variable or fixed rates. At the receiver the process is reversed: the segments are reassembled into their original formats and passed to the receiving service. Four kinds of AAL have been defined.
-
-| AAL type | Service | Use |
-|:-----|:-----|:-----|
-| AAL1 | Constant bit rate (CBR) | Real-time voice, video |
-| AAL2 | Variable bit rate (VBR) | Compressed voice, data, video |
-| AAL3/4 | Connection-oriented packet protocol | Connection-oriented packets such as X.25 using virtual circuits |
-| AAL5 | Connectionless packet protocol | IP datagrams |
-
-*Table 5. Types of AAL*
-
-The physical layer and the ATM layer are used both in the switches inside the network and in the end points (such as routers) that use the services of ATM. The AAL is used only by the end points.
-
-![Figure 13. Layers used inside and outside an ATM network](../../images/Ch21_Chap03_p51.png)
-
-*Figure 13. Layers used inside and outside an ATM network*
-
-In Figure 13, an end point (router) sends the data of the upper layer (IP) out through the AAL, the ATM layer, and the physical layer; switches I, II, and III relay cells using only the ATM and physical layers; and the opposite end point reassembles the original data in its AAL and passes them up to the upper layer.
-
-- **ATM layer:** It provides routing, traffic management, switching, and multiplexing services. It accepts 48-byte segments from the AAL and adds a 5-byte header to turn each into a 53-byte cell.
-- **Physical layer:** It defines the transmission medium, bit transmission, encoding, and electrical-to-optical transformation. It provides convergence with physical transport protocols such as SONET and T-3 and the mechanisms for transforming the flow of cells into a flow of bits.
-
-### 5.5 AAL5 and the ATM Cell
-
-Of the four AALs, the one used to carry IP packets in the Internet is AAL5. AAL5 is also called the **simple and efficient adaptation layer (SEAL)**. AAL5 assumes that all cells belonging to one message travel sequentially and that control functions are in the upper layers of the sending application, so it has no separate header information such as addressing or sequence numbers. It is designed for connectionless packet protocols that route by the datagram approach, such as IP.
-
-```text
-  ┌─────────────────────────────────────────┬─────────┬─────────┐
-  │                IP packet                │   pad   │ trailer │
-  └─────────────────────────────────────────┴─────────┴─────────┘
-                       │
-                       ▼
-  ┌──────────┐┌──────────┐┌──────────┐       ┌──────────┐
-  │    48    ││    48    ││    48    │  ...  │    48    │
-  └──────────┘└──────────┘└──────────┘       └──────────┘
-                       │
-                       ▼
-  ┌─────┬──────────┐
-  │  5  │    48    │
-  └─────┴──────────┘
-
-  Top: padding and an 8-byte trailer are added to an IP packet of at most 65,535 bytes
-  Middle: divided into 48-byte segments (the trailer is the last 8 bytes of the last segment)
-  Bottom: the ATM layer adds a 5-byte header to make a 53-byte cell (the header is mostly VPI and VCI)
-```
-
-*Figure 14. Segmentation by AAL5 and the ATM cell*
-
-AAL5 accepts an IP packet of no more than 65,535 bytes, adds an 8-byte trailer, and inserts any padding needed so that the trailer falls where the receiving equipment expects it, at the last 8 bytes of the last cell. With the padding and trailer in place, it passes the message to the ATM layer in 48-byte segments. A cell is 53 bytes, of which 5 bytes are the header and 48 bytes the payload. Most of the header is occupied by the VPI and VCI, and the combination of VPI and VCI can be regarded as a **label** that defines a particular virtual connection.
-
-AAL5 is used instead of carrying an IP packet directly in a single cell because it is more efficient. To carry an IP datagram in a single cell, at least 20 bytes are needed for the IP header and 5 bytes for the ATM header, so the data at the IP level are only 53 − 5 − 20 = 27 bytes. The efficiency is 27/53, or about 51 percent. Letting an IP datagram span several cells spreads the 20-byte IP overhead over those cells and increases efficiency. For example, a 1500-byte IP datagram plus the 8-byte trailer makes 1508 bytes, which become 32 cells of 48 bytes (with 28 bytes of padding) transmitted as 32 × 53 = 1696 bytes, an efficiency of 1500/1696 ≈ 88 percent.
-
-> **Note:** The fixed 53-byte cell solves the multiplexing delay problem of Section 5.2, but every cell carries a 5-byte header, so the overhead relative to the cell stays at 5/53 ≈ 9.4 percent. There is a trade-off: the smaller the cell, the shorter the multiplexing delay and the larger the header overhead.
-
-### 5.6 IP over ATM
-
-A switched WAN such as ATM can also be a highway for IP datagrams. There are similarities to LANs and point-to-point WANs as well as differences. An IP packet is carried not in one cell but in several, and an ATM network has its own definition of the physical address of a device.
-
-An ATM network creates a route between two routers. The cells start at the **entering-point router** and end at the **exiting-point router**. Routing cells from a specific entering-point router to a specific exiting-point router requires three types of addresses.
-
-| Address | Where defined | Role |
-|:-----|:-----|:-----|
-| IP address | IP layer | Defines each router connected to the ATM network at the IP layer; unrelated to the ATM network |
-| Physical address | ATM network | The ATM Forum defines 20-byte addresses for ATM networks; unique within a network and set by the administrator; plays the same role as the MAC address in a LAN and is used during connection establishment |
-| Virtual circuit identifiers (VPI, VCI) | ATM switches | The basis on which switches inside the network route cells; used during data transfer |
-
-*Table 6. Three types of addresses used in IP over ATM*
-
-An IP datagram contains only the source and destination IP addresses, so the virtual circuit identifiers must be determined from the destination IP address. The address binding proceeds as follows.
-
-1. When the entering-point router receives an IP datagram, it uses the destination address and its forwarding table to find the IP address of the next router, the exiting-point router. This is exactly the same step followed when a datagram passes through a LAN.
-2. The entering-point router uses a protocol called **ATMARP** to find the physical address of the exiting-point router. ATMARP is similar to ARP (Chapter 19). However, whereas a LAN is a broadcast network at the data link layer, an ATM network is not a broadcast network, so instead of broadcasting a request as ARP does, another method is used.
-3. The virtual circuit identifiers are bound to the physical addresses to establish the connection.
+The virtual circuits and fixed-length labels of ATM and Frame Relay carried over into IP networks. MPLS in Section 6 brings the fixed-length label of virtual-circuit networks into the forwarding of IP routers, and, as the note in Section 1.2 says, the services these technologies provided can move to pseudowires over packet-switched networks such as MPLS.
 
 ---
 
@@ -482,7 +274,7 @@ An IP datagram contains only the source and destination IP addresses, so the vir
 
 ### 6.1 Viewing a Network as a Link
 
-Consider a dial-up modem connection between two hosts. The link connecting the two hosts is actually the telephone network, a logically separate global network with its own switches, links, and protocol stacks for data transfer and signaling. From the Internet's link-layer point of view, however, a dial-up connection through the telephone network is viewed as a simple wire. In this sense, the Internet virtualizes the telephone network, viewing it as a link-layer technology that provides link-layer connectivity between two Internet hosts. The ATM network of Section 5.6 likewise acts as a link connecting IP devices.
+Consider a dial-up modem connection between two hosts. The link connecting the two hosts is actually the telephone network, a logically separate global network with its own switches, links, and protocol stacks for data transfer and signaling. From the Internet's link-layer point of view, however, a dial-up connection through the telephone network is viewed as a simple wire. In this sense, the Internet virtualizes the telephone network, viewing it as a link-layer technology that provides link-layer connectivity between two Internet hosts. The ATM network of Section 5 likewise acts as a link connecting IP devices.
 
 **MPLS (Multiprotocol Label Switching)** networks can be viewed in the same way. Unlike the circuit-switched telephone network, MPLS is a packet-switched, virtual-circuit network in its own right, with its own packet formats and forwarding behaviors. Pedagogically, it could therefore be covered under either the network layer or the link layer. From the Internet's point of view, like the telephone network and switched Ethernet, it can be considered a link-layer technology that interconnects IP devices. The principle of using a label to access the forwarding table directly, and the position of the MPLS header, are also covered in Chapter 13.
 
@@ -503,7 +295,7 @@ MPLS evolved from several industry efforts in the mid-to-late 1990s to improve t
                               20              3    1      8        (bits)
 ```
 
-*Figure 15. The MPLS header placed between the link-layer and network-layer headers*
+*Figure 7. The MPLS header placed between the link-layer and network-layer headers*
 
 A link-layer frame transmitted between MPLS-capable devices has a small MPLS header added between the layer-2 (for example, Ethernet) header and the layer-3 (IP) header. The fields of the MPLS header are as follows.
 
@@ -520,7 +312,7 @@ A label-switched router need not extract the destination IP address and perform 
 
 ### 6.3 An Example of MPLS Forwarding
 
-To understand how a router knows whether its neighbor is MPLS capable and which label to associate with a given IP destination, one must look at the interaction among MPLS routers. In Figure 16, routers R1-R4 are MPLS capable, and R5 and R6 are standard IP routers.
+To understand how a router knows whether its neighbor is MPLS capable and which label to associate with a given IP destination, one must look at the interaction among MPLS routers. In Figure 8, routers R1-R4 are MPLS capable, and R5 and R6 are standard IP routers.
 
 ```mermaid
 graph LR
@@ -534,7 +326,7 @@ graph LR
     R1 --- A["Destination A"]
 ```
 
-*Figure 16. An example of MPLS-enhanced forwarding*
+*Figure 8. An example of MPLS-enhanced forwarding*
 
 - R1 advertises to R2 and R3 that it can route to destination A and that a received frame with label 6 will be forwarded to A.
 - R3 advertises to R4 that it can route to destinations A and D and that incoming frames with labels 10 and 12, respectively, will be switched toward those destinations.
@@ -546,7 +338,7 @@ graph LR
 | | 12 | D | 0 |
 | | 8 | A | 1 |
 
-*Table 7. MPLS forwarding table of R4*
+*Table 3. MPLS forwarding table of R4*
 
 R4 has two MPLS paths to A: via interface 0 with outbound label 10, and via interface 1 with label 8. The IP devices R5, R6, A, and D are connected through the MPLS infrastructure (R1-R4) in the same way that a switched LAN or an ATM network connects IP devices. Like a switched LAN or an ATM network, the MPLS routers R1-R4 do this without ever touching the IP header of a packet.
 
@@ -583,12 +375,12 @@ Internet companies such as Google, Microsoft, Facebook, and Amazon have built ma
 | Power | About 15% | Electric utility costs for the power drawn |
 | Networking | About 15% | Network gear such as switches, routers, and load balancers, external links, transit traffic costs |
 
-*Table 8. Cost breakdown of a large data center*
+*Table 4. Cost breakdown of a large data center*
 
 Networking is not the largest cost, but networking innovation is the key to reducing overall cost and maximizing performance.
 
 - **Hosts:** The workers of the data center. They serve content such as Web pages and videos, store e-mails and documents, and collectively perform massively distributed computations such as the distributed index computations of search engines. Data center hosts are called **blades**; they resemble pizza boxes and are commodity hosts with CPU, memory, and disk storage.
-- **Racks and TOR switches:** Hosts are stacked in **racks**, each rack typically holding 20-40 blades. At the top of each rack is a **TOR (Top of Rack) switch** that interconnects the hosts in the rack with each other and with other switches in the data center. Each host in the rack connects to the TOR switch through its NIC, and each TOR switch has additional ports for connecting to other switches. Today hosts typically connect to their TOR switches with 40 Gbps Ethernet. Each host has its own data-center-internal IP address.
+- **Racks and TOR switches:** Hosts are stacked in **racks**, each rack typically holding 20-40 blades. At the top of each rack is a **TOR (Top of Rack) switch** that interconnects the hosts in the rack with each other and with other switches in the data center. Each host in the rack connects to the TOR switch through its NIC, and each TOR switch has additional ports for connecting to other switches. Kurose describes hosts as typically connecting to their TOR switches with 40 Gbps Ethernet; since then the IEEE has standardized 200 Gbps and 400 Gbps Ethernet (IEEE 802.3bs, 2017) and 800 Gbps Ethernet (IEEE 802.3df, 2024), making faster links available [3], [4]. Each host has its own data-center-internal IP address.
 - **Border routers:** A data center network carries traffic between external clients and internal hosts and traffic between internal hosts. For flows with external clients, it includes one or more border routers connecting the data center network to the public Internet.
 
 The data center network therefore interconnects the racks with each other and connects the racks to the border routers. Designing this interconnection network and its protocols has become an important area of computer networking research.
@@ -631,14 +423,14 @@ graph TD
     T2R2 --- R10["4 TOR switches and racks"]
 ```
 
-*Figure 17. A data center network with a hierarchical topology*
+*Figure 9. A data center network with a hierarchical topology*
 
 - At the top of the hierarchy, the border router connects to access routers.
 - Below each access router there are three tiers of switches. Each access router connects to a tier-1 switch, and each tier-1 switch connects to multiple tier-2 switches and a load balancer.
 - Each tier-2 switch connects to multiple racks through the racks' TOR switches (tier-3 switches).
 - All links typically use Ethernet for their link-layer and physical-layer protocols, with a mix of copper and fiber cabling.
 
-Since a cloud application provider must continually provide high availability, data centers also include redundant network equipment and links not shown in the figure. For example, each TOR switch can connect to two tier-2 switches, and the access routers, tier-1 switches, and tier-2 switches can be duplicated. In the architecture of Figure 17, the hosts below each access router form a single subnet. To localize ARP broadcast traffic, each subnet is further divided into smaller VLAN subnets (Chapter 20) of a few hundred hosts each.
+Since a cloud application provider must continually provide high availability, data centers also include redundant network equipment and links not shown in the figure. For example, each TOR switch can connect to two tier-2 switches, and the access routers, tier-1 switches, and tier-2 switches can be duplicated. In the architecture of Figure 9, the hosts below each access router form a single subnet. To localize ARP broadcast traffic, each subnet is further divided into smaller VLAN subnets (Chapter 20) of a few hundred hosts each.
 
 ### 7.4 Limits of the Hierarchical Architecture
 
@@ -647,7 +439,7 @@ The conventional hierarchical architecture solves the problem of scale but suffe
 - Two hosts in the same rack can always communicate at a full 1 Gbps, limited only by the hosts' NIC rate.
 - Two hosts in different racks may get a much lower rate when there are many simultaneous flows in the data center.
 
-For example, in Figure 17, suppose that each of 10 hosts in rack 1 sends a flow to a host in rack 5, and likewise there are 10 flows each between racks 2 and 6, racks 3 and 7, and racks 4 and 8. In total, 40 flows run between pairs of hosts in different racks. If each flow shares a link's capacity equally with the others, the 40 flows crossing the 10 Gbps link from A to B (and the link from B to C) each receive only the following rate.
+For example, in Figure 9, suppose that each of 10 hosts in rack 1 sends a flow to a host in rack 5, and likewise there are 10 flows each between racks 2 and 6, racks 3 and 7, and racks 4 and 8. In total, 40 flows run between pairs of hosts in different racks. If each flow shares a link's capacity equally with the others, the 40 flows crossing the 10 Gbps link from A to B (and the link from B to C) each receive only the following rate.
 
 ```math
 \frac{10\ \text{Gbps}}{40} = 250\ \text{Mbps}
@@ -691,7 +483,7 @@ graph TD
     T2d --- RD["TOR switches, racks"]
 ```
 
-*Figure 18. A fully connected topology in which each tier-1 switch connects to all tier-2 switches*
+*Figure 10. A fully connected topology in which each tier-1 switch connects to all tier-2 switches*
 
 ---
 
@@ -713,7 +505,7 @@ Suppose that a student, Bob, connects a laptop to his school's Ethernet switch a
 | IP address of the DNS server | 68.87.71.226 |
 | IP address of www.google.com | 64.233.169.105 |
 
-*Table 9. Addresses in the Web page request example*
+*Table 5. Addresses in the Web page request example*
 
 ### 8.1 Getting Started: DHCP, UDP, IP, and Ethernet
 
@@ -779,7 +571,7 @@ sequenceDiagram
     G->>L: HTTP response (Web page)
 ```
 
-*Figure 19. Message flow for handling a single Web page request*
+*Figure 11. Message flow for handling a single Web page request*
 
 | Steps | Protocols involved | Purpose | Where covered |
 |:-----|:-----|:-----|:-----|
@@ -789,7 +581,7 @@ sequenceDiagram
 | 18-21 | TCP three-way handshake, forwarding, BGP | Establish a TCP connection with the Web server | Chapters 8, 15 |
 | 22-24 | HTTP, TCP | Request and receive the Web page | Chapters 3, 8 |
 
-*Table 10. Protocols at each stage of a Web page request*
+*Table 6. Protocols at each stage of a Web page request*
 
 Detailed as this example may seem, it omits several protocols that one would encounter in the public Internet (NAT in the school's gateway router, wireless access to the school network, security protocols for accessing the network or encrypting segments and datagrams, network management protocols) and considerations (Web caching, the DNS hierarchy). These are covered in Chapters 12, 22, 26, 17, 3, and 5.
 
@@ -903,15 +695,6 @@ Detailed as this example may seem, it omits several protocols that one would enc
 
    </details>
 
-7. **Bursty data in Frame Relay:** Over 10 seconds, a user sends at 6 Mbps for the first 2 seconds, 0 Mbps for the next 7 seconds, and 3.44 Mbps for the last second. Find the average rate, and explain why Frame Relay suits this user better than a T-1 line.
-
-   <details>
-   <summary>Answer</summary>
-
-   The amount sent is 6 × 2 + 0 × 7 + 3.44 × 1 = 15.44 Mb, so the average rate is 15.44 / 10 = 1.544 Mbps, the same as a T-1 line. However, a T-1 line is designed for fixed-rate use at a steady 1.544 Mbps, so it cannot meet the demand at the moments when traffic bursts to 6 Mbps. Frame Relay provides bandwidth on demand, guaranteeing an average rate that can be exceeded when needed, so it suits bursty data.
-
-   </details>
-
 ---
 
 <br>
@@ -920,3 +703,5 @@ Detailed as this example may seem, it omits several protocols that one would enc
 
 1. X. Xiao, Ed., D. McPherson, Ed., and P. Pate, Ed., "Requirements for Pseudo-Wire Emulation Edge-to-Edge (PWE3)," RFC 3916, Sep. 2004. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3916
 2. S. Bryant, Ed., and P. Pate, Ed., "Pseudo Wire Emulation Edge-to-Edge (PWE3) Architecture," RFC 3985, Mar. 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3985
+3. IEEE 802.3 Ethernet Working Group, "IEEE P802.3bs 400 Gb/s Ethernet Task Force." Accessed: Dec. 20, 2026. [Online]. Available: https://ieee802.org/3/bs/
+4. IEEE 802.3 Ethernet Working Group, "IEEE P802.3df 400 Gb/s and 800 Gb/s Ethernet Task Force." Accessed: Dec. 20, 2026. [Online]. Available: https://ieee802.org/3/df/

@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-19
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 6; TCP/IP Protocol Suite, Forouzan, Ch 3
 
@@ -32,7 +32,7 @@
   - [4.2 Standard Ethernet](#42-standard-ethernet)
   - [4.3 Fast Ethernet](#43-fast-ethernet)
   - [4.4 Gigabit Ethernet](#44-gigabit-ethernet)
-  - [4.5 Ten-Gigabit Ethernet](#45-ten-gigabit-ethernet)
+  - [4.5 Ten-Gigabit Ethernet and Beyond](#45-ten-gigabit-ethernet-and-beyond)
   - [4.6 The MAC Protocol in the Age of Switches](#46-the-mac-protocol-in-the-age-of-switches)
 - [5. Connecting Devices](#5-connecting-devices)
   - [5.1 Classification of Connecting Devices](#51-classification-of-connecting-devices)
@@ -255,46 +255,20 @@ Ethernet technologies have names such as 10BASE-T, 10BASE-2, 100BASE-T, 1000BASE
 
 ### 4.2 Standard Ethernet
 
-**Standard Ethernet** is the original Ethernet running at 10 Mbps. It is now history, but it is the basis for understanding the later versions. Its access method is CSMA/CD, and its minimum frame size is 512 bits (Chapter 18). The four implementations that became popular in the 1980s are as follows.
+**Standard Ethernet** is the original Ethernet operating at 10 Mbps. It is now history, but it is the basis for understanding later versions. Its access method is CSMA/CD and its minimum frame size is 512 bits (Chapter 18). In the 1980s, 10Base5 over thick coaxial cable (up to 500 m) and 10Base2 over thin coaxial cable (up to 185 m) were used in a bus topology, and 10Base-T over two UTP pairs (up to 100 m) and 10Base-F over two fibers (up to 2000 m) in a star topology centered on a hub.
 
-| Characteristic | 10Base5 | 10Base2 | 10Base-T | 10Base-F |
-|:-----|:-----|:-----|:-----|:-----|
-| Medium | Thick coax | Thin coax | 2 UTP | 2 fiber |
-| Maximum length | 500 m | 185 m | 100 m | 2000 m |
-| Topology | Bus (connected by taps) | Bus (connected by tees) | Hub-based star | Hub-based star |
-
-*Table 4. Implementations of Standard Ethernet*
-
-10BASE-2 and 10BASE-5 specify 10 Mbps Ethernet over two kinds of coaxial cable, each with a limited cable length. Longer runs are obtained with a **repeater**. A coaxial cable is a broadcast medium in which all frames transmitted by one interface are received at the other interfaces, and CSMA/CD solves the multiple access problem. Nodes simply attach to the cable, and the result is a LAN.
+A coaxial cable is a broadcast medium in which all frames transmitted by one interface are received at the other interfaces, and CSMA/CD solves the multiple access problem. Nodes simply attach to the cable to form a LAN, and longer runs are obtained with a **repeater**.
 
 ### 4.3 Fast Ethernet
 
-**Fast Ethernet** was designed to compete with LAN protocols such as FDDI and Fiber Channel, and the IEEE created it under the name **802.3u**. It is backward-compatible with Standard Ethernet but transmits ten times faster, at 100 Mbps. Its design goals are as follows.
-
-1. Upgrade the data rate to 100 Mbps.
-2. Make it compatible with Standard Ethernet.
-3. Keep the same 48-bit address.
-4. Keep the same frame format.
-5. Keep the same minimum and maximum frame lengths.
+**Fast Ethernet** was designed to compete with LAN protocols such as FDDI and Fiber Channel, and the IEEE created it under the name **802.3u**. Its design goal was to transmit ten times faster, at 100 Mbps, while staying backward-compatible with Standard Ethernet by keeping the same 48-bit addresses, frame format, and minimum and maximum lengths.
 
 The main consideration in the evolution from 10 to 100 Mbps was to keep the MAC sublayer untouched. However, bus topologies were dropped and only the star topology was kept. For the star topology there are two choices.
 
 - **Half duplex:** The stations are connected via a hub. The access method is still CSMA/CD.
 - **Full duplex:** The connection is made via a switch with buffers at each port. CSMA/CD is not needed, but implementations keep it for backward compatibility with Standard Ethernet.
 
-A new feature added to Fast Ethernet is **autonegotiation**. It allows two devices to negotiate the mode or the data rate of operation, and it was designed for the following purposes.
-
-- To allow incompatible devices to connect to one another. For example, a device with a maximum capacity of 10 Mbps can communicate with a 100 Mbps device (at the lower rate).
-- To allow one device to have multiple capabilities.
-- To allow a station to check a hub's capabilities.
-
-| Characteristic | 100Base-TX | 100Base-FX | 100Base-T4 |
-|:-----|:-----|:-----|:-----|
-| Medium | STP | Fiber | UTP |
-| Number of wires | 2 | 2 | 4 |
-| Maximum length | 100 m | 100 m | 100 m |
-
-*Table 5. Implementations of Fast Ethernet*
+A feature added to Fast Ethernet is **autonegotiation**. It lets two devices negotiate the mode or data rate of operation, so that, for example, a device with a maximum of 10 Mbps can communicate with a 100 Mbps device at the lower rate, one device can have multiple capabilities, and a station can check a hub's capabilities.
 
 The physical-layer implementations are either two-wire or four-wire. The two-wire implementations are 100Base-TX over shielded twisted pair (STP) and 100Base-FX over fiber, and the four-wire implementation is 100Base-T4, designed only for unshielded twisted pair (UTP). The 100 Mbps standards keep the original Ethernet MAC protocol and frame format and define only faster physical layers for copper wire and fiber. They reach 100 m over twisted pair and several kilometers over fiber, which allows Ethernet switches in different buildings to be connected.
 
@@ -312,13 +286,6 @@ graph TD
 
 The need for an even higher data rate led to the design of the 1000 Mbps **Gigabit Ethernet**, whose standard the IEEE calls **802.3z**. Its design goals are those of Fast Ethernet plus support for autonegotiation.
 
-1. Upgrade the data rate to 1 Gbps.
-2. Make it compatible with Standard or Fast Ethernet.
-3. Use the same 48-bit address.
-4. Use the same frame format.
-5. Keep the same minimum and maximum frame lengths.
-6. Support autonegotiation as defined in Fast Ethernet.
-
 Because it uses the frame format of Standard Ethernet, it is backward compatible with 10BASE-T and 100BASE-T technologies and integrates easily with the existing base of Ethernet equipment. It initially operated over optical fiber but can now run over category 5 UTP cabling.
 
 To achieve 1 Gbps, the MAC sublayer could no longer be left untouched. Gigabit Ethernet has two approaches to medium access.
@@ -326,47 +293,15 @@ To achieve 1 Gbps, the MAC sublayer could no longer be left untouched. Gigabit E
 - **Full-duplex mode:** A central switch is connected to all computers or other switches. The switch has buffers for each input port in which data are stored until they are transmitted. There are no collisions, so CSMA/CD is not used, and the maximum cable length is determined by the signal attenuation in the cable rather than by collision detection. Almost all implementations follow this approach.
 - **Half-duplex mode:** Rarely, a hub replaces the switch and acts as a common cable in which collisions might occur, so CSMA/CD is used. The maximum length of the network then depends entirely on the minimum frame size (Chapter 18). Three solutions have been defined for this.
 
-| Method | Content | Result |
-|:-----|:-----|:-----|
-| Traditional | Keep the minimum frame length of traditional Ethernet, 512 bits | Since a bit is 1/100 as long as in 10 Mbps Ethernet, the maximum network length shrinks to 25 m; this may suit stations all in one room but may not even reach across one office |
-| Carrier extension | Increase the minimum frame length 8 times to 512 bytes (4096 bits), adding extension bits (padding) to any frame shorter than 4096 bits | The maximum network length grows 8 times to 200 m, allowing 100 m from the hub to a station |
-| Frame bursting | Instead of adding an extension to each short frame, send multiple frames in a row and fill the gaps between them with the same padding as carrier extension so that the channel is not idle | Other stations see what looks like one very large frame, which reduces the inefficiency of a series of short frames |
-
-*Table 6. Three methods for half-duplex Gigabit Ethernet*
+The traditional approach keeps the minimum frame length at 512 bits, as in Standard Ethernet, so a bit is one hundredth as long as in 10 Mbps Ethernet and the maximum network length shrinks to 25 m. **Carrier extension** increases the minimum frame length eightfold to 512 bytes (4096 bits) and pads shorter frames with extension bits, which extends the maximum network length to 200 m. **Frame bursting** sends several frames in a row instead of extending each short frame, filling the gaps between them with padding, so that the other stations see one very large frame.
 
 > **Note:** **Where 25 m and 200 m come from.** The textbook obtains 25 m by scaling a 10 Mbps network length of 2500 m down by the factor of 100 by which a bit becomes shorter. A calculation from propagation alone gives larger limits. At 1 Gbps the 512-bit minimum frame lasts 0.512 μs, so $`T_p \le 0.256\ \mu\text{s}`$, which at a propagation speed of $`2 \times 10^8`$ m/s is 51.2 m, and the 4096-bit frame of carrier extension allows 409.6 m. The textbook's values are about half of these bounds because the 2500 m it scales is itself about half of the 5120 m that a maximum propagation time of 25.6 μs alone would allow at 10 Mbps (Chapter 18). A real network must also absorb delays other than propagation, such as those inside repeaters, hubs, and adapters, so its permitted length stays below the propagation-only bound. Both views agree that the traditional method confines the network to about one room and that carrier extension lengthens it eightfold.
 
-| Characteristic | 1000Base-SX | 1000Base-LX | 1000Base-CX | 1000Base-T |
-|:-----|:-----|:-----|:-----|:-----|
-| Medium | Fiber (short-wave) | Fiber (long-wave) | STP | Cat 5 UTP |
-| Number of wires | 2 | 2 | 2 | 4 |
-| Maximum length | 550 m | 5000 m | 25 m | 100 m |
+The implementations are 1000Base-SX (short wave, up to 550 m) and 1000Base-LX (long wave, up to 5000 m) over fiber, 1000Base-CX over STP (up to 25 m), and an implementation over four pairs of Category 5 UTP (up to 100 m). The last is standardized as 1000BASE-T by IEEE 802.3ab [1], and Forouzan's table calls the same implementation 1000Base-T4.
 
-*Table 7. Implementations of Gigabit Ethernet*
+### 4.5 Ten-Gigabit Ethernet and Beyond
 
-The implementation over four pairs of Category 5 UTP in the last column is standardized as 1000BASE-T by IEEE 802.3ab [1]. Forouzan's table calls the same implementation 1000Base-T4.
-
-### 4.5 Ten-Gigabit Ethernet
-
-The IEEE created **Ten-Gigabit Ethernet** and called it **802.3ae**. Its design goals are as follows.
-
-1. Upgrade the data rate to 10 Gbps.
-2. Make it compatible with Standard, Fast, and Gigabit Ethernet.
-3. Use the same 48-bit address.
-4. Use the same frame format.
-5. Keep the same minimum and maximum frame lengths.
-6. Allow the interconnection of existing LANs into a metropolitan area network (MAN) or a wide area network (WAN).
-7. Make Ethernet compatible with technologies such as Frame Relay and ATM (Chapter 21).
-
-Ten-Gigabit Ethernet operates only in full-duplex mode, so there is no need for contention and CSMA/CD is not used.
-
-| Characteristic | 10GBase-S | 10GBase-L | 10GBase-E |
-|:-----|:-----|:-----|:-----|
-| Medium | Multimode fiber | Single-mode fiber | Single-mode fiber |
-| Number of wires | 2 | 2 | 2 |
-| Maximum length | 300 m | 10,000 m | 40,000 m |
-
-*Table 8. Implementations of Ten-Gigabit Ethernet*
+The IEEE created **Ten-Gigabit Ethernet** and called it **802.3ae**. Its design goals were to transmit at 10 Gbps while keeping the same addresses, frame format, and minimum and maximum lengths as the earlier generations, and to allow existing LANs to be interconnected into a metropolitan area network (MAN) or wide area network (WAN). Ten-Gigabit Ethernet operates only in full-duplex mode, so there is no need for contention and CSMA/CD is not used. The implementations are 10GBase-S over multimode fiber (up to 300 m) and 10GBase-L (up to 10 km) and 10GBase-E (up to 40 km) over single-mode fiber.
 
 | Generation | Speed | IEEE standard | Main media | Access method |
 |:-----|:-----|:-----|:-----|:-----|
@@ -375,7 +310,9 @@ Ten-Gigabit Ethernet operates only in full-duplex mode, so there is no need for 
 | Gigabit Ethernet | 1 Gbps | 802.3z | Fiber, STP, UTP | Mostly full duplex (half duplex with CSMA/CD and carrier extension) |
 | Ten-Gigabit Ethernet | 10 Gbps | 802.3ae | Fiber | Full duplex only (no CSMA/CD) |
 
-*Table 9. Comparison of the four generations of Ethernet*
+*Table 4. Comparison of the four generations of Ethernet*
+
+Ethernet has kept getting faster while keeping the same frame format. IEEE 802.3bs, approved in 2017, defines 200 Gbps and 400 Gbps Ethernet, and IEEE 802.3df, approved in 2024, defines 800 Gbps Ethernet [2], [3]. Such links are used mainly in data centers (Chapter 21, Section 7, and Chapter 28).
 
 ### 4.6 The MAC Protocol in the Age of Switches
 
@@ -458,7 +395,7 @@ Suppose that stations A (71:2B:13:45:61:41, port 1), B (71:2B:13:45:61:42, port 
 | B sends a frame to A | A has an entry, so the frame goes out of port 1 only; the bridge learns that B is on port 2 | 71:2B:13:45:61:42, port 2 |
 | C sends a frame to D | D has an entry, so the frame goes out of port 4 only; the bridge learns that C is on port 3 | 64:2B:13:45:61:12, port 3 |
 
-*Table 10. Gradual building of the table of a learning bridge*
+*Table 5. Gradual building of the table of a learning bridge*
 
 Learning continues until the table has information about every port. Learning may take a long time, however. For example, if a station never sends a frame (a rare situation), it never gets an entry in the table.
 
@@ -494,7 +431,7 @@ A **three-layer switch** is a router: a router with an improved design for bette
 | Bridge, two-layer switch | Physical, data link | Yes | MAC addresses | Yes (bridge table) | Does not change MAC addresses | Segments of one LAN |
 | Router, three-layer switch | Physical, data link, network | Yes | MAC and IP addresses | Yes (forwarding table) | Changes source and destination MAC addresses | Independent LANs and WANs |
 
-*Table 11. Comparison of connecting devices by layer*
+*Table 6. Comparison of connecting devices by layer*
 
 ---
 
@@ -521,7 +458,7 @@ A switch table may contain entries for only some of the hosts and routers on a L
 | 7A:10:4B:9D:E3:27 | 3 | 9:36 |
 | ... | ... | ... |
 
-*Table 12. Part of a switch table*
+*Table 7. Part of a switch table*
 
 A switch forwards frames by MAC address and does not use IP addresses. Moreover, a switch table is built in a very different way from a router's forwarding table (Section 6.2). Suppose that a frame with destination address DD-DD-DD-DD-DD-DD arrives at the switch on interface x. The switch looks up the MAC address DD-DD-DD-DD-DD-DD in its table, and there are three possible cases.
 
@@ -539,7 +476,7 @@ flowchart TD
 
 *Figure 10. Filtering and forwarding decisions of a switch*
 
-For example, if a frame with destination address 3E:91:0A:22:5C:01 arrives at the switch of Table 12 on interface 1, the destination is on the segment of interface 1, so the frame has already been broadcast on the segment containing the destination. The switch discards the frame. If the same frame arrives on interface 2, the destination lies in the direction of interface 1, so the switch sends the frame to the output buffer of interface 1. As long as the switch table is complete and accurate, the switch forwards frames toward their destinations without any broadcasting. In this sense a switch is smarter than a hub.
+For example, if a frame with destination address 3E:91:0A:22:5C:01 arrives at the switch of Table 7 on interface 1, the destination is on the segment of interface 1, so the frame has already been broadcast on the segment containing the destination. The switch discards the frame. If the same frame arrives on interface 2, the destination lies in the direction of interface 1, so the switch sends the frame to the output buffer of interface 1. As long as the switch table is complete and accurate, the switch forwards frames toward their destinations without any broadcasting. In this sense a switch is smarter than a hub.
 
 ### 6.2 Self-Learning
 
@@ -560,7 +497,7 @@ For example, if at 9:39 a frame with source address 01:12:23:34:45:56 arrives on
 | 7A:10:4B:9D:E3:27 | 3 | 9:36 |
 | ... | ... | ... |
 
-*Table 13. The switch table after learning the location of 01:12:23:34:45:56*
+*Table 8. The switch table after learning the location of 01:12:23:34:45:56*
 
 Switches are **plug-and-play** devices that require no intervention from a network administrator or user. An administrator who wants to install a switch need do nothing more than connect the LAN segments to the switch interfaces, and need not configure the switch table at installation or when a host is removed from a LAN segment. Switches are also full duplex, so any interface can send and receive at the same time.
 
@@ -581,7 +518,7 @@ In terms of collision domains, a hub puts all the devices connected to it into o
 | Bandwidth | Shared by all devices | Shared per segment | Dedicated per port |
 | Delivery | Out of every port | Selectively by table | Selectively by table |
 
-*Table 14. Comparison of hubs, bridges, and switches*
+*Table 9. Comparison of hubs, bridges, and switches*
 
 ### 6.4 Sniffing a Switched LAN and Switch Poisoning
 
@@ -650,7 +587,7 @@ Network administrators must often choose between a switch and a router when inst
 | Plug and play | Yes | No | Yes |
 | Optimal routing | No | Yes | No |
 
-*Table 15. Comparison of the typical features of popular interconnection devices*
+*Table 10. Comparison of the typical features of popular interconnection devices*
 
 When, then, should a university or corporate campus network use switches, and when routers? Small networks of a few hundred hosts have a few LAN segments, and switches suffice for them. Switches localize traffic and increase aggregate throughput without requiring any IP address configuration. Larger networks of thousands of hosts typically include routers in addition to switches. The routers provide more robust traffic isolation, control broadcast storms, and use more intelligent routes among the hosts.
 
@@ -804,7 +741,7 @@ So far only port-based VLANs have been covered, but VLANs can be defined in othe
 | Ethernet frame | It consists of the preamble, SFD, destination address, source address, length or type, data and padding, and CRC. |
 | Frame length | Excluding the preamble and SFD, a frame is 64-1518 bytes and the data are 46-1500 bytes, with padding added when short. |
 | Ethernet service | It is a connectionless service without handshaking and an unreliable service that discards erroneous frames without acknowledgments. |
-| Ethernet evolution | It evolved to 10 Mbps, 100 Mbps (802.3u), 1 Gbps (802.3z), and 10 Gbps (802.3ae) while keeping the address and frame format. |
+| Ethernet evolution | It evolved to 10 Mbps, 100 Mbps (802.3u), 1 Gbps (802.3z), and 10 Gbps (802.3ae), and, keeping the address and frame format, it has grown as fast as 800 Gbps (802.3df). |
 | Half-duplex Gigabit Ethernet | Keeping the minimum frame shrinks the network to 25 m, so carrier extension and frame bursting were defined. |
 | Repeaters and hubs | They regenerate signals at the physical layer and send them out of all ports, with no filtering, forming a single collision domain. |
 | Bridges | They operate at the physical and data link layers and filter frames with a table, but do not change MAC addresses. |
@@ -891,3 +828,5 @@ So far only port-based VLANs have been covered, but VLANs can be defined in othe
 ## References
 
 1. IEEE 802.3 Ethernet Working Group, "IEEE P802.3ab 1000BASE-T Task Force." [Online]. Available: https://www.ieee802.org/3/ab/index.html
+2. IEEE 802.3 Ethernet Working Group, "IEEE P802.3bs 400 Gb/s Ethernet Task Force." Accessed: Dec. 20, 2026. [Online]. Available: https://ieee802.org/3/bs/
+3. IEEE 802.3 Ethernet Working Group, "IEEE P802.3df 400 Gb/s and 800 Gb/s Ethernet Task Force." Accessed: Dec. 20, 2026. [Online]. Available: https://ieee802.org/3/df/

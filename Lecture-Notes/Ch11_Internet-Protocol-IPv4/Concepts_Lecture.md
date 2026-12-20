@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 7
 
@@ -10,7 +10,7 @@
 > 1. Explain the position of IP in the TCP/IP protocol suite and the meaning of best-effort delivery
 > 2. Decode every field of an IPv4 header from its binary or hexadecimal form
 > 3. Compute the fragments of a datagram for a given MTU, including the offset, total length, and flag values of each fragment
-> 4. Describe the format and the router actions of the record-route, source-route, and timestamp options
+> 4. Describe the format and the router actions of the record-route, source-route, and timestamp options, and explain why these options are filtered today
 > 5. Compute and verify the IPv4 header checksum in one's complement arithmetic
 
 ---
@@ -41,13 +41,11 @@
 - [4. Options](#4-options)
   - [4.1 Option Format](#41-option-format)
   - [4.2 Categories of Options](#42-categories-of-options)
-  - [4.3 No-Operation and End-of-Option](#43-no-operation-and-end-of-option)
-  - [4.4 Record Route](#44-record-route)
-  - [4.5 Strict Source Route](#45-strict-source-route)
-  - [4.6 Loose Source Route](#46-loose-source-route)
-  - [4.7 Timestamp](#47-timestamp)
-  - [4.8 Reading the Type Field of the Six Options](#48-reading-the-type-field-of-the-six-options)
-  - [4.9 Options with ping and traceroute](#49-options-with-ping-and-traceroute)
+  - [4.3 Record Route](#43-record-route)
+  - [4.4 Source Routing](#44-source-routing)
+  - [4.5 Timestamp](#45-timestamp)
+  - [4.6 Reading the Type Field of the Six Options](#46-reading-the-type-field-of-the-six-options)
+  - [4.7 Options Today](#47-options-today)
 - [5. Checksum](#5-checksum)
   - [5.1 The Checksum Idea](#51-the-checksum-idea)
   - [5.2 Why the Receiver Obtains Zero](#52-why-the-receiver-obtains-zero)
@@ -509,7 +507,7 @@ Kurose mentions this technique when explaining how TCP chooses its maximum segme
 
 ## 4. Options
 
-The header of an IP datagram has two parts. The fixed part is 20 bytes long and was described in Section 2. The variable part holds the options, at most 40 bytes. Options are not required in a datagram and are used mainly for network testing and debugging. Although options are optional in the header, option processing is required of the IP software: every implementation must be able to handle options that are present.
+The header of an IP datagram has two parts. The fixed part is 20 bytes long and was described in Section 2. The variable part holds the options, at most 40 bytes. Options are not required in a datagram and were designed mainly for network testing and debugging. Although options are optional in the header, option processing is required of the IP software: every implementation must be able to handle options that are present. As Section 4.7 shows, however, blocking packets that carry options is widespread in today's Internet [3].
 
 ### 4.1 Option Format
 
@@ -544,58 +542,9 @@ The copy bit controls the presence of the option in fragments. Options with copy
 
 ### 4.2 Categories of Options
 
-Of the six options in use, two are single-byte options, which consist of the type field alone and need no length or value field. The other four are multiple-byte options, which need the length and value fields.
+Of the six options in use, two are single-byte options, which consist of the type field alone and need no length or value field. The **no-operation option** (type 1, `00000001`) fills space between options to align the next option on a 16-bit or 32-bit boundary. The **end-of-option option** (type 0, `00000000`) pads the end of the option field; it can be used only once, as the last option, and the receiver looks for the data after it. The other four, record route, strict source route, loose source route, and timestamp, are multiple-byte options, which need the length and value fields.
 
-```mermaid
-graph LR
-    O["Options"] --> S["Single-byte<br/>(no length and value fields)"]
-    O --> M["Multiple-byte"]
-    S --> NOP["No operation"]
-    S --> EOO["End of option"]
-    M --> RR["Record route"]
-    M --> SSR["Strict source route"]
-    M --> LSR["Loose source route"]
-    M --> TS["Timestamp"]
-```
-
-*Figure 12. Categories of IP options*
-
-### 4.3 No-Operation and End-of-Option
-
-The **no-operation option** (type 1, `00000001`) is a 1-byte option used as a filler between options. It can align the beginning of an option, or align the option that follows another option, on a 16-bit or 32-bit boundary.
-
-```text
-a. No-operation option:   +-------------------+
-                          |  Type 1: 00000001 |
-                          +-------------------+
-
-b. Aligning the beginning of an option     c. Aligning the next option
-+-------+---------------------------+      +---------------------+-------+
-| NO-OP |    An 11-byte option      |      |   A 7-byte option   | NO-OP |
-+-------+---------------------------+      +---------------------+-------+
-                                           |       An 8-byte option      |
-                                           +-----------------------------+
-```
-
-*Figure 13. The no-operation option and its use for alignment*
-
-The **end-of-option option** (type 0, `00000000`) is also a 1-byte option, used for padding at the end of the option field. It can be used only as the last option, and only once; after it the receiver looks for the data. If more than 1 byte is needed to align the option field, some no-operation options are used, followed by one end-of-option option.
-
-```text
-a. End-of-option option:  +-------------------+
-                          |  Type 0: 00000000 |
-                          +-------------------+
-
-b. Used for padding:
-+-----------------------------------------------------+
-|                       Options             | END-OP  |
-+-----------------------------------------------------+
-|                         Data                        |
-```
-
-*Figure 14. The end-of-option option and its use for padding*
-
-### 4.4 Record Route
+### 4.3 Record Route
 
 > **Definition:** The **record-route option** is an IP option in which every router that handles a datagram writes the IP address of its outgoing interface into slots prepared by the source.
 
@@ -619,18 +568,18 @@ The option can list up to nine router addresses. The header can be at most 60 by
 +-----------------------------------------------------------+
 ```
 
-*Figure 15. Format of the record-route option*
+*Figure 12. Format of the record-route option*
 
 The **pointer** is an offset that contains the byte number, counted from 1 at the type byte, of the first empty entry. When the datagram leaves the source all address fields are empty and the pointer is 4, pointing to the first address field (bytes 1 to 3 are type, length, and pointer). Each router that processes the datagram compares the pointer with the length.
 
 - If the pointer is greater than the length, the option is full, and the router makes no change.
 - Otherwise the router inserts the IP address of the interface from which the datagram leaves into the next empty field (a router has several IP addresses, one per interface) and increments the pointer by 4.
 
-![Figure 16. The record-route option as a datagram crosses three routers](../../images/Ch11_Chap07_p31.png)
+![Figure 13. The record-route option as a datagram crosses three routers](../../images/Ch11_Chap07_p31.png)
 
-*Figure 16. The record-route option as a datagram crosses three routers*
+*Figure 13. The record-route option as a datagram crosses three routers*
 
-In Figure 16 the host 67.34.30.6 sends a datagram to 138.6.25.40 with a record-route option of length 15, which has room for three addresses (3 + 3 × 4 = 15). The trace below follows the option from left to right.
+In Figure 13 the host 67.34.30.6 sends a datagram to 138.6.25.40 with a record-route option of length 15, which has room for three addresses (3 + 3 × 4 = 15). The trace below follows the option from left to right.
 
 | Point on the path | Addresses recorded | Pointer |
 |:--|:--|:--|
@@ -639,46 +588,22 @@ In Figure 16 the host 67.34.30.6 sends a datagram to 138.6.25.40 with a record-r
 | After the second router (outgoing interface 200.14.7.9) | 140.10.6.3, 200.14.7.9 | 12 |
 | After the third router (outgoing interface 138.6.22.26) | 140.10.6.3, 200.14.7.9, 138.6.22.26 | 16 |
 
-*Table 12. Contents of the record-route option along the path of Figure 16*
+*Table 12. Contents of the record-route option along the path of Figure 13*
 
 At the destination the pointer is 16, greater than the length 15, so any further router would find the option full.
 
-### 4.5 Strict Source Route
+### 4.4 Source Routing
 
 > **Definition:** **Strict source routing** is an IP option in which the source lists every router that the datagram must visit, and the datagram may visit no router outside the list.
 
-Dictating the route can serve several purposes. The sender can choose a route with a specific type of service, such as minimum delay or maximum throughput, or a route that is safer or more reliable for its purpose, for example one that avoids a competitor's network. If a datagram visits a router that is not on the list, it is discarded and an error message is issued. If it arrives at the destination while some entries were not visited, it is also discarded with an error message. Regular users do not usually know the physical topology of the Internet, so strict source routing is not the choice of most users.
+Dictating the route can serve several purposes. The sender can choose a route with a specific type of service, such as minimum delay or maximum throughput, or a route that is safer or more reliable for its purpose, for example one that avoids a competitor's network. If a datagram visits a router that is not on the list, it is discarded and an error message is issued. If it arrives at the destination while some entries were not visited, it is also discarded with an error message. An attacker, however, can use the same feature to bypass a firewall, so today packets carrying this option are mostly dropped (Section 4.7).
 
-```text
-+-------------------+-------------------+-------------------+
-| Type 137: 10001001|      Length       |      Pointer      |
-|                   |  (total length)   |                   |
-+-------------------+-------------------+-------------------+
-|                    First IP address                       |
-|                  (filled when started)                    |
-+-----------------------------------------------------------+
-|                   Second IP address                       |
-|                  (filled when started)                    |
-+-----------------------------------------------------------+
-|                          ...                              |   only 9 addresses
-+-----------------------------------------------------------+   can be listed
-|                    Last IP address                        |
-|                  (filled when started)                    |
-+-----------------------------------------------------------+
-```
-
-*Figure 17. Format of the strict-source-route option*
-
-The format is that of the record-route option, except that the sender fills in all addresses. Each router that processes the datagram compares the pointer with the length.
+The format is that of the record-route option (Figure 12), except that the type is 137 (`10001001`) and the sender fills in all addresses. Each router that processes the datagram compares the pointer with the length.
 
 - If the pointer is greater than the length, the datagram has already visited all listed routers; it cannot travel further, so it is discarded with an error message.
 - Otherwise the router compares the destination address of the datagram with its own incoming IP address. If they are equal, it swaps the address pointed to by the pointer with the destination address, increments the pointer by 4, and forwards the datagram. If they are not equal, it discards the datagram and issues an error message.
 
-![Figure 18. Strict source routing as a datagram crosses three routers](../../images/Ch11_Chap07_p33.png)
-
-*Figure 18. Strict source routing as a datagram crosses three routers*
-
-In Figure 18 the source 67.34.30.6 lists the incoming interfaces 140.10.5.4 and 200.14.7.14 of the second and third routers and the final destination 138.6.25.40, and it puts the first router's address 67.14.10.22 in the destination field. At each router the next listed address moves into the destination field, and the address that was in the destination field (the router's incoming interface) moves into the list.
+For example, suppose the source 67.34.30.6 sends a datagram to 138.6.25.40 across three routers. The source lists the incoming interfaces 140.10.5.4 and 200.14.7.14 of the second and third routers and the final destination 138.6.25.40, and it puts the first router's address 67.14.10.22 in the destination field. At each router the next listed address moves into the destination field, and the address that was in the destination field (the router's incoming interface) moves into the list.
 
 | Point on the path | Destination field | Addresses in the option | Pointer |
 |:--|:--|:--|:--|
@@ -687,71 +612,21 @@ In Figure 18 the source 67.34.30.6 lists the incoming interfaces 140.10.5.4 and 
 | After the second router | 200.14.7.14 | 67.14.10.22, 140.10.5.4, 138.6.25.40 | 12 |
 | After the third router | 138.6.25.40 | 67.14.10.22, 140.10.5.4, 200.14.7.14 | 16 |
 
-*Table 13. Destination field and option contents along the path of Figure 18*
+*Table 13. The destination field and the option contents along the path under strict source routing*
 
 When the datagram arrives, its destination field holds the real destination and the option holds the route it actually followed.
 
-### 4.6 Loose Source Route
+The **loose-source-route option** (type 131, `10000011`) is similar to the strict source route but more relaxed. Each router in the list must be visited, but the datagram may also visit other routers between them. Its format is the same as that of the strict-source-route option except for the type 131.
 
-The **loose-source-route option** (type 131, `10000011`) is similar to the strict source route but more relaxed. Each router in the list must be visited, but the datagram may also visit other routers between them. Its format is the same as that of Figure 17 with type 131.
+### 4.5 Timestamp
 
-```text
-+-------------------+-------------------+-------------------+
-| Type 131: 10000011|      Length       |      Pointer      |
-|                   |  (total length)   |                   |
-+-------------------+-------------------+-------------------+
-|          First IP address (filled when started)           |
-+-----------------------------------------------------------+
-|          Second IP address (filled when started)          |
-+-----------------------------------------------------------+
-|                          ...                              |   only 9 addresses
-+-----------------------------------------------------------+   can be listed
-|           Last IP address (filled when started)           |
-+-----------------------------------------------------------+
-```
+The **timestamp option** (code 68, `01000100`) records the time at which routers process the datagram. The time is expressed in milliseconds from midnight, Universal Time. Knowing when a datagram is processed helps users and managers track the behavior of routers and estimate the time it takes a datagram to go from one router to another. It is only an estimate, because the routers' local clocks may not be synchronized even if all of them use Universal Time.
 
-*Figure 19. Format of the loose-source-route option*
+In its format the code, length, and pointer bytes are followed by a 4-bit **overflow** field and a 4-bit **flags** field, and then by IP address and timestamp entries. The overflow field counts the routers that could not add their timestamp because no more fields were available. The flags field specifies the responsibilities of the visited routers. With flag 0 each router adds only its timestamp; with flag 1 it adds its outgoing IP address and its timestamp. With flag 3 the source gives the IP addresses, and each router whose incoming address matches a given address overwrites it with its outgoing address and adds its timestamp.
 
-### 4.7 Timestamp
+For example, with flag 1 and an option of length 28, room for three address and timestamp pairs (4 + 3 × 8 = 28), each entry takes 8 bytes, so the pointer advances by 8 from its initial value 5: 5, 13, 21, 29. If the routers record 140.10.6.3 with 36000000, 200.14.7.9 with 36000012, and 138.6.22.26 with 36000020, then, assuming the clocks agree, the datagram took about 12 ms between the first two routers and 8 ms between the last two.
 
-The **timestamp option** (code 68, `01000100`) records the time at which routers process the datagram. The time is expressed in milliseconds from midnight, Universal Time. Knowing when a datagram is processed helps users and managers track the behavior of routers and estimate the time it takes a datagram to go from one router to another. It is only an estimate, because the routers' local clocks may not be synchronized even if all of them use Universal Time. Non-privileged users do not usually know the physical topology, so the timestamp option is not a choice for most users.
-
-```text
-+-------------+-------------+-------------+--------+--------+
-|  Code: 68   |   Length    |   Pointer   | O-Flow | Flags  |
-|  01000100   |(total len.) |             | 4 bits | 4 bits |
-+-------------+-------------+-------------+--------+--------+
-|                    First IP address                       |
-+-----------------------------------------------------------+
-|                    (first timestamp)                      |
-+-----------------------------------------------------------+
-|                          ...                              |
-+-----------------------------------------------------------+
-|                     Last IP address                       |
-+-----------------------------------------------------------+
-|                    (last timestamp)                       |
-+-----------------------------------------------------------+
-```
-
-*Figure 20. Format of the timestamp option*
-
-The **overflow** field counts the routers that could not add their timestamp because no more fields were available. The **flags** field specifies the responsibilities of the visited routers.
-
-| Flag | Router action |
-|:--|:--|
-| 0 | Each router adds only its timestamp in the provided field. |
-| 1 | Each router adds its outgoing IP address and its timestamp. |
-| 3 | The IP addresses are given by the source; each router compares the given address with its own incoming address and, if they match, overwrites it with its outgoing address and adds its timestamp. |
-
-*Table 14. Values of the flags field of the timestamp option*
-
-![Figure 21. The timestamp option with flag 1 as a datagram crosses three routers](../../images/Ch11_Chap07_p36.png)
-
-*Figure 21. The timestamp option with flag 1 as a datagram crosses three routers*
-
-In Figure 21 the option has length 28, room for three address and timestamp pairs (4 + 3 × 8 = 28), overflow 0, and flag 1. Each entry takes 8 bytes, so the pointer advances by 8 from its initial value 5: 5, 13, 21, 29. The routers record 140.10.6.3 with 36000000, 200.14.7.9 with 36000012, and 138.6.22.26 with 36000020, so, if the clocks agree, the datagram took about 12 ms between the first two routers and 8 ms between the last two.
-
-### 4.8 Reading the Type Field of the Six Options
+### 4.6 Reading the Type Field of the Six Options
 
 The left-most bit of the type field tells whether an option is copied into every fragment (Example 7.10), and the next two bits give its class (Example 7.11).
 
@@ -764,13 +639,20 @@ The left-most bit of the type field tells whether an option is copied into every
 | Loose source route | 10000011 | 131 | Yes | Datagram control |
 | Timestamp | 01000100 | 68 | No | Debugging and management |
 
-*Table 15. Copy bit and class of the six options*
+*Table 14. Copy bit and class of the six options*
 
 The source-route options must be copied into every fragment, since every fragment must follow the dictated route. A record of the route or of times needs to be kept only once, so those options travel only in the first fragment.
 
-### 4.9 Options with ping and traceroute
+### 4.7 Options Today
 
-The UNIX utilities ping and traceroute (Chapter 16) can exercise these options. Forouzan's examples below were run against the server fhda.edu of De Anza College. A plain ping (Example 7.12) shows that the host's address is 153.18.8.1.
+Options were designed to be useful for network testing and debugging, but the same features can serve attacks. RFC 7126 (BCP 186) recommends, option by option, how routers, security gateways, and firewalls should handle packets that carry IPv4 options [3].
+
+- **Source routing.** Loose source routing can be used to bypass firewall rules, reach otherwise unreachable systems, learn the network topology, or exhaust bandwidth through amplification, and strict source routing has the same problems. RFC 7126 recommends a configuration knob that selects drop, ignore, or process and forward, with "drop" as its default [3].
+- **Record route.** It can be used to map the network topology, so the same knob with a default of "drop" is recommended [3].
+- **Timestamp.** It reveals the current time of the processing systems and can be used to map the topology or to fingerprint the operating system and the device, so packets carrying this option should be dropped [3].
+- **No operation and end of option.** No specific security issues are known, so packets should not be dropped because they contain these options [3].
+
+The UNIX utilities ping and traceroute (Chapter 16) can exercise these options, but a packet carrying an option is dropped wherever the path contains equipment that follows these recommendations. Forouzan's examples below were run against the server fhda.edu of De Anza College. A plain ping (Example 7.12) shows that the host's address is 153.18.8.1.
 
 ```console
 $ ping fhda.edu
@@ -795,34 +677,7 @@ RR:     voyager.deanza.fhda.edu (153.18.17.11)
 
 The datagram size grows from 84 to 124 bytes: the record-route option with room for nine addresses (39 bytes) and 1 byte of padding fill the largest possible option field of 40 bytes.
 
-The traceroute utility also tracks the route of a packet; in Example 7.14 it shows the three routers visited.
-
-```console
-$ traceroute fhda.edu
-traceroute to fhda.edu (153.18.8.1), 30 hops max, 38 byte packets
- 1 Dcore_G0_1-6.fhda.edu (153.18.31.254)  0.972 ms  0.902 ms  0.881 ms
- 2 Dbackup_V69.fhda.edu (153.18.251.4)  2.113 ms  1.996 ms  2.059 ms
- 3 tiptoe.fhda.edu (153.18.8.1)  1.791 ms  1.741 ms  1.751 ms
-```
-
-The `-g` option of traceroute implements loose source routing (Example 7.15): the packet must visit router 153.18.251.4 but may visit others as well, and here it passes through 153.18.31.254 first.
-
-```console
-$ traceroute -g 153.18.251.4 fhda.edu.
-traceroute to fhda.edu (153.18.8.1), 30 hops max, 46 byte packets
- 1 Dcore_G0_1-6.fhda.edu (153.18.31.254)  0.976 ms  0.906 ms  0.889 ms
- 2 Dbackup_V69.fhda.edu (153.18.251.4)  2.168 ms  2.148 ms  2.037 ms
-```
-
-The `-G` option implements strict source routing (Example 7.16): the packet is forced to visit only router 153.18.251.4, so the first hop of the output is that router.
-
-```console
-$ traceroute -G 153.18.251.4 fhda.edu.
-traceroute to fhda.edu (153.18.8.1), 30 hops max, 46 byte packets
- 1 Dbackup_V69.fhda.edu (153.18.251.4)  2.168 ms  2.148 ms  2.037 ms
-```
-
-The packets of the last two runs are 46 bytes long instead of 38; the 8 extra bytes are the source-route option, padded so that the header length stays a multiple of 4 bytes.
+The `-g` and `-G` options of traceroute use loose and strict source routing, respectively (Examples 7.15 and 7.16). In Forouzan's examples a packet naming one router was 46 bytes, 8 bytes more than the 38 bytes without the option, and the extra 8 bytes are the source-route option padded so that the header length is a multiple of 4 bytes.
 
 ---
 
@@ -856,7 +711,7 @@ At the sender, the packet is divided into k sections of n bits each (n is usuall
                                                  otherwise, discard.
 ```
 
-*Figure 22. Checksum calculation at the sender and checking at the receiver*
+*Figure 14. Checksum calculation at the sender and checking at the receiver*
 
 ### 5.2 Why the Receiver Obtains Zero
 
@@ -870,7 +725,7 @@ Let T be the one's complement sum of all sections at the sender. In one's comple
 +----------------+                                   +---------------------------+
 ```
 
-*Figure 23. Why the receiver's result is zero in one's complement arithmetic*
+*Figure 15. Why the receiver's result is zero in one's complement arithmetic*
 
 > **[Digital Logic Design]** The one's complement, studied in Digital Logic Design as a complement representation of binary numbers, is obtained by inverting every bit, and it represents the negative of a number. One's complement addition does not discard a carry out of the most significant bit; it adds the carry back to the least significant bit of the sum (end-around carry). In this representation 0 has two forms, all 0s (+0) and all 1s (−0), which is why the receiver's sum is all 1s when there is no error. Chapter 6 shows the same calculation for the UDP checksum.
 
@@ -885,47 +740,9 @@ In the IP header the checksum follows the same principle. First the checksum fie
 
 ### 5.4 Worked Example
 
-**Example 7.17.** Figure 24 computes the checksum at the sender for a header without options: version 4, HLEN 5, service type 0, total length 28, identification 1, flags and offset 0, TTL 4, protocol 17 (UDP), source 10.12.14.5, destination 12.6.7.9. The header is divided into ten 16-bit sections, with the checksum field set to 0 during the calculation.
+**Example 7.17.** The checksum of a header without options is computed at the sender: version 4, HLEN 5, service type 0, total length 28, identification 1, flags and offset 0, TTL 4, protocol 17 (UDP), source 10.12.14.5, destination 12.6.7.9. With the checksum field set to 0, the header divides into ten 16-bit sections, in hexadecimal 4500, 001C, 0001, 0000, 0411, 0000, 0A0C, 0E05, 0C06, 0709. The procedure of adding them line by line in binary is the same as in the example of Chapter 6, Section 8.2. No addition produces a carry out of the 16th bit here, so the one's complement sum equals the ordinary sum 0x744E. Its complement, 0x8BB1 = 35761, is inserted into the checksum field.
 
-```text
-4, 5, and 0     ->   01000101 00000000
-28              ->   00000000 00011100
-1               ->   00000000 00000001
-0 and 0         ->   00000000 00000000
-4 and 17        ->   00000100 00010001
-0 (checksum)    ->   00000000 00000000
-10.12           ->   00001010 00001100
-14.5            ->   00001110 00000101
-12.6            ->   00001100 00000110
-7.9             ->   00000111 00001001
-                     -----------------
-Sum             ->   01110100 01001110
-Checksum        ->   10001011 10110001   (= 0x8BB1 = 35761)
-```
-
-*Figure 24. Checksum calculation at the sender for a header without options*
-
-No addition produces a carry out of the 16th bit here, so the one's complement sum equals the ordinary sum 0x744E. Its complement, 0x8BB1 = 35761, is inserted into the checksum field.
-
-**Example 7.18.** Figure 25 checks the same header at the receiver, or at an intermediate router, assuming that no errors occurred. All ten sections, now including the checksum 35761, are added and the sum is complemented. The result is sixteen 0s, so the packet is accepted.
-
-```text
-4, 5, and 0     ->   01000101 00000000
-28              ->   00000000 00011100
-1               ->   00000000 00000001
-0 and 0         ->   00000000 00000000
-4 and 17        ->   00000100 00010001
-Checksum        ->   10001011 10110001
-10.12           ->   00001010 00001100
-14.5            ->   00001110 00000101
-12.6            ->   00001100 00000110
-7.9             ->   00000111 00001001
-                     -----------------
-Sum             ->   11111111 11111111
-Checksum        ->   00000000 00000000
-```
-
-*Figure 25. Checksum verification at the receiver*
+**Example 7.18.** If no errors occurred, the receiver or an intermediate router adds all ten sections, now including the checksum 0x8BB1, and obtains 0xFFFF (sixteen 1s). Its complement is sixteen 0s, so the packet is accepted.
 
 ---
 
@@ -940,8 +757,6 @@ IPv4, like the whole Internet, was designed when its users trusted one another, 
 - **IP spoofing.** An attacker creates an IP packet that carries the source address of another computer, for example a packet sent to a bank that pretends to come from a customer. An origin authentication mechanism prevents this attack.
 
 These attacks are countered by **IPsec** (IP Security), used together with IP. IPsec creates a connection-oriented service between two entities, which can then exchange IP packets without worrying about the three attacks. It provides four services: the two entities agree on algorithms and keys; packets are encrypted for privacy, which defeats sniffing; data integrity guarantees that a packet was not modified, and a packet that fails the test is discarded; and origin authentication ensures that a packet was not created by an impostor, which prevents IP spoofing. Chapter 26 treats IPsec and virtual private networks in detail.
-
-> **Note:** IP datagrams can also cross switched WANs such as ATM networks. There a datagram is carried in several 48-byte cell payloads through the AAL5 adaptation layer, the ATM network creates a route between an entering-point router and an exiting-point router, and a protocol called ATMARP binds the IP address of the exiting-point router to its ATM address. Chapter 21 describes ATM.
 
 ---
 
@@ -960,6 +775,7 @@ These attacks are countered by **IPsec** (IP Security), used together with IP. I
 | The offset of a fragment of a fragment is measured from the start of the fragment that was divided. | **F.** It is always measured from the start of the original datagram, as fragment 2.2 with offset 275 shows. |
 | Routers reassemble fragments before forwarding them. | **F.** Only the final destination reassembles; routers forward fragments as independent datagrams. |
 | The strict-source-route option is copied into every fragment. | **T.** Its type 10001001 has copy bit 1, because every fragment must follow the dictated route. |
+| By default, routers today should process and forward packets carrying the loose-source-route option. | **F.** Because of threats such as firewall bypass and topology discovery, RFC 7126 recommends "drop" as the default. |
 | The IPv4 checksum must be recalculated at every router. | **T.** TTL changes at every hop, and the checksum covers the whole header. |
 
 ---
@@ -981,7 +797,7 @@ These attacks are countered by **IPsec** (IP Security), used together with IP. I
 | Fragmentation | A datagram larger than the MTU is divided by the source or any router, and only the destination reassembles it. |
 | Fragmentation fields | Identification groups the fragments, the M bit marks all but the last, DF forbids fragmentation, and the offset gives the position in 8-byte units. |
 | Path MTU discovery | The source sends with DF = 1 and shrinks its datagrams when routers return ICMP fragmentation-needed messages. |
-| Options | They are TLV fields of at most 40 bytes whose type holds a copy bit, a class, and a number; six options are in use. |
+| Options | They are TLV fields of at most 40 bytes whose type holds a copy bit, a class, and a number; six options are in use, and today RFC 7126 recommends dropping packets with source-route, record-route, or timestamp options by default. |
 | Record and source routes | Routers write their outgoing addresses at the pointer, and source routes dictate the routers to visit, strictly or loosely. |
 | Timestamp | Routers record times in milliseconds since midnight UT, with or without their addresses according to the flags. |
 | Checksum | It is the one's complement of the one's complement sum of the header words, covers only the header, and is recalculated at each router. |
@@ -1073,3 +889,4 @@ These attacks are countered by **IPsec** (IP Security), used together with IP. I
 
 1. K. Ramakrishnan, S. Floyd, and D. Black, "The Addition of Explicit Congestion Notification (ECN) to IP," RFC 3168, Sep. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3168
 2. J. Mogul and S. Deering, "Path MTU Discovery," RFC 1191, Nov. 1990. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1191
+3. F. Gont, R. Atkinson, and C. Pignataro, "Recommendations on Filtering of IPv4 Packets Containing IPv4 Options," BCP 186, RFC 7126, Feb. 2014. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7126

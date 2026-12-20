@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-19
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 2; TCP/IP Protocol Suite, Forouzan, Ch 17, 22
 
@@ -282,7 +282,7 @@ UDP is a no-frills, lightweight transport protocol that provides minimal service
 
 ### 3.3 Services the Internet Does Not Provide
 
-Of the four dimensions of transport services, TCP provides reliable data transfer, and security can easily be added with SSL at the application layer. Today's Internet transport protocols, however, provide **no throughput or timing guarantees**. This does not mean that time-sensitive applications such as Internet telephony cannot run; such applications are designed to cope, as far as possible, with the lack of guarantees and usually work well. Clever design has its limits, though, when delay is excessive or end-to-end throughput is limited.
+Of the four dimensions of transport services, TCP provides reliable data transfer, and security can easily be added with TLS at the application layer. Today's Internet transport protocols, however, provide **no throughput or timing guarantees**. This does not mean that time-sensitive applications such as Internet telephony cannot run; such applications are designed to cope, as far as possible, with the lack of guarantees and usually work well. Clever design has its limits, though, when delay is excessive or end-to-end throughput is limited.
 
 | Application | Application-layer protocol | Transport protocol |
 |:-----|:-----|:-----|
@@ -369,15 +369,15 @@ Web documents are grouped into static, dynamic, and active documents according t
 
 **CGI.** The **Common Gateway Interface (CGI)** is a technology that creates and handles dynamic documents, a set of standards defining how a dynamic document is written, how data are input to the program, and how the output is used. CGI is not a new language; it defines rules and terms to follow when writing programs in languages such as C, C++, shell, or Perl. "Common" in the name indicates that the rules are common to any language or platform, "gateway" that a CGI program can access other resources such as databases and graphic packages, and "interface" that there is a set of predefined terms, variables, and calls usable in any CGI program. Input from a browser is sent to the server with a form. If the input is short, it is appended to the URL after a question mark, as in `http://www.deanza/cgi-bin/prog.pl?23`; the server uses the part before the question mark to find the program to run and interprets the part after it (23) as the input. If the input is long, the browser fills in a form and sends it. The output of a CGI program always consists of two parts, a header and a body, separated by a blank line. The header is not shown on the screen but is used by the browser to interpret the body.
 
-**Scripting technologies.** CGI is inefficient when part of a dynamic document does not change from request to request. If the availability and prices of car parts vary but their names, descriptions, and pictures are fixed, CGI creates the entire document for each request. The solution is to write the fixed part in HTML and embed in the document a **script** that the server runs only for the varying part. Examples are PHP (Hypertext Preprocessor), which uses Perl, JSP (Java Server Pages), which uses Java for scripting, Microsoft's ASP (Active Server Pages), which uses Visual Basic, and ColdFusion, which embeds SQL queries in HTML. Such documents are sometimes called server-site dynamic documents.
+**Scripting technologies.** CGI is inefficient when part of a dynamic document does not change from request to request. If the availability and prices of car parts vary but their names, descriptions, and pictures are fixed, CGI creates the entire document for each request. The solution is to write the fixed part in HTML and embed in the document a **script** that the server runs only for the varying part. The textbook's examples are PHP (Hypertext Preprocessor), which uses Perl, JSP (Java Server Pages), which uses Java for scripting, Microsoft's ASP (Active Server Pages), which uses Visual Basic, and ColdFusion, which embeds SQL queries in HTML. Such documents are sometimes called server-site dynamic documents.
 
-**Java applets and JavaScript.** One way to create an active document is a **Java applet**, a program written in Java on the server and compiled into bytecode (binary) form, of which the browser creates an instance and runs it. The browser can request the applet directly in a URL or retrieve and run an HTML file that embeds the address of the applet as a tag. If the active part is small, it can be written in a scripting language and interpreted and run by the client at once; the script is then source code (text) rather than binary, and **JavaScript** is usually used. Active documents are sometimes called client-site dynamic documents.
+**Java applets, JavaScript, and WebAssembly.** One way to create an active document given by the textbook is a **Java applet**, a program written in Java on the server and compiled into bytecode (binary) form, of which the browser created an instance and ran it. Today's web browsers, however, no longer support applets, and Java deprecated the Applet API in JDK 9 and removed it in JDK 26 [1]. If the active part is small, it can be written in a scripting language and interpreted and run by the client at once; the script is then source code (text) rather than binary, and **JavaScript** is usually used. For code in binary form to run in the browser, **WebAssembly**, which became a W3C Recommendation in December 2019, can be used. WebAssembly is a safe, portable, low-level format designed for efficient execution, and it became the fourth language for the Web after HTML, CSS, and JavaScript [2]. Active documents are sometimes called client-site dynamic documents.
 
 | Kind | When the contents are determined | Where it runs | Technologies |
 |:-----|:-----|:-----|:-----|
 | Static document | When the file is created | Nowhere (only a copy is sent) | HTML, XML, XSL, XHTML |
 | Dynamic document | At the server when a request arrives | Server | CGI, PHP, JSP, ASP, ColdFusion |
-| Active document | When run at the client | Client (browser) | Java applets, JavaScript |
+| Active document | When run at the client | Client (browser) | JavaScript, WebAssembly (formerly Java applets) |
 
 *Table 5. The three kinds of Web documents*
 
@@ -640,7 +640,7 @@ Content-length: 2000
 
 ### 5.8 HTTP and Security
 
-HTTP itself does not provide security. HTTP can, however, be run over SSL, in which case it is called **HTTPS**. HTTPS provides confidentiality, client and server authentication, and data integrity. When the URL in a browser begins with https: rather than http:, SSL is being used. An HTTPS server uses port 443 by default [1]. Chapter 26 covers the operation of SSL and TLS.
+HTTP itself does not provide security. HTTP can, however, be run over TLS, in which case it is called **HTTPS**. HTTPS provides confidentiality, client and server authentication, and data integrity. When the URL in a browser begins with https: rather than http:, TLS is being used. An HTTPS server uses port 443 by default [3]. SSL, the predecessor of TLS, has been deprecated in all versions up to 3.0 and must not be used [4]. Chapter 26 covers the operation of TLS, and Chapter 29 covers TLS 1.3.
 
 ---
 
@@ -843,7 +843,7 @@ Forouzan also explains that a client can add a condition to its request, the mos
 
 ## 8. HTTP/2
 
-Building on the persistent connections and pipelining of HTTP/1.1, **HTTP/2** allows multiple requests and replies to be interleaved in the same connection and adds a mechanism for prioritizing HTTP request and response messages within the connection. Kurose notes that HTTP/2 is specified in RFC 7540; RFC 9113 later obsoleted RFC 7540 and now specifies HTTP/2 [2]. Interleaving requests and replies lets several objects share one connection at the same time.
+Building on the persistent connections and pipelining of HTTP/1.1, **HTTP/2** allows multiple requests and replies to be interleaved in the same connection and adds a mechanism for prioritizing HTTP request and response messages within the connection. Kurose notes that HTTP/2 is specified in RFC 7540; RFC 9113 later obsoleted RFC 7540 and now specifies HTTP/2 [5]. Interleaving requests and replies lets several objects share one connection at the same time.
 
 ---
 
@@ -860,9 +860,9 @@ Building on the persistent connections and pipelining of HTTP/1.1, **HTTP/2** al
 | Socket | The interface between the application layer and the transport layer; a receiving process is identified by an IP address and a port number. |
 | Iterative and concurrent servers | An iterative server handles requests one by one and a concurrent server several at once; UDP servers are mostly iterative and TCP servers mostly concurrent. |
 | Four dimensions of transport services | Reliable data transfer, throughput, timing, and security; the Internet provides no throughput or timing guarantees. |
-| TCP and UDP services | TCP provides connection-oriented service, reliable transfer, and congestion control and can be secured with SSL; UDP is a minimal connectionless service. |
+| TCP and UDP services | TCP provides connection-oriented service, reliable transfer, and congestion control and can be secured with TLS; UDP is a minimal connectionless service. |
 | Application-layer protocol | Defines message types, syntax, semantics, and rules for sending and responding; some are public RFCs and others proprietary. |
-| Web documents | Static documents, dynamic documents created at the server (CGI, scripts), and active documents run at the client (applets, JavaScript). |
+| Web documents | Static documents, dynamic documents created at the server (CGI, scripts), and active documents run at the client (JavaScript, WebAssembly, formerly applets). |
 | HTTP | A stateless request-response protocol over TCP port 80; a request consists of a request line, headers, and a body, and a response of a status line, headers, and a body. |
 | Non-persistent and persistent connections | Non-persistent connections cost 2 RTTs per object; persistent connections send many objects over one connection, and pipelining sends requests back to back. |
 | Cookie | Builds user sessions on top of stateless HTTP with the Set-cookie and Cookie headers, a cookie file, and a back-end database. |
@@ -951,5 +951,8 @@ Building on the persistent connections and pipelining of HTTP/1.1, **HTTP/2** al
 
 ## References
 
-1. E. Rescorla, "HTTP Over TLS," RFC 2818, May 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2818
-2. M. Thomson and C. Benfield, Eds., "HTTP/2," RFC 9113, Jun. 2022. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9113
+1. OpenJDK, "JEP 504: Remove the Applet API." Accessed: Dec. 20, 2026. [Online]. Available: https://openjdk.org/jeps/504
+2. W3C, "World Wide Web Consortium (W3C) brings a new language to the Web as WebAssembly becomes a W3C Recommendation," Dec. 5, 2019. [Online]. Available: https://www.w3.org/press-releases/2019/wasm/
+3. E. Rescorla, "HTTP Over TLS," RFC 2818, May 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2818
+4. R. Barnes, M. Thomson, A. Pironti, and A. Langley, "Deprecating Secure Sockets Layer Version 3.0," RFC 7568, Jun. 2015. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7568
+5. M. Thomson and C. Benfield, Eds., "HTTP/2," RFC 9113, Jun. 2022. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9113

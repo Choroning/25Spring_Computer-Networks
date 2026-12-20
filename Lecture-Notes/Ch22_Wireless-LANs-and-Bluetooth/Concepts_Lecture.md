@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 7; TCP/IP Protocol Suite, Forouzan, Ch 3
 
@@ -71,6 +71,7 @@
 - [Concept Applications](#concept-applications)
 - [Summary](#summary)
 - [Self-Check Questions](#self-check-questions)
+- [References](#references)
 
 ---
 
@@ -257,8 +258,12 @@ Although many technologies and standards for wireless LANs were developed in the
 | 802.11g | 2.4 GHz | Up to 54 Mbps |
 | 802.11n | 2.4 GHz and 5 GHz | Up to 450 Mbps |
 | 802.11ac | 5 GHz | Up to 1300 Mbps |
+| 802.11ax (Wi-Fi 6) | 2.4 GHz, 5 GHz, 6 GHz (Wi-Fi 6E) | Higher data rates than 802.11ac and better performance in dense environments |
+| 802.11be (Wi-Fi 7) | 2.4 GHz, 5 GHz, 6 GHz | Maximum throughput of at least 30 Gbps |
 
 *Table 3. Summary of IEEE 802.11 standards*
+
+> **Supplement:** **Wi-Fi 4-7.** Since 2018 the Wi-Fi Alliance has called devices that support 802.11n, 802.11ac, and 802.11ax Wi-Fi 4, Wi-Fi 5, and Wi-Fi 6, respectively [1], and Wi-Fi 7 is based on 802.11be [2]. Wi-Fi 6 shares channels with OFDMA to increase network efficiency [3], and Wi-Fi 6E opened the 6 GHz band to Wi-Fi in addition to the 2.4 GHz and 5 GHz bands [2]. Wi-Fi 7 adds 320 MHz channels in the 6 GHz band, twice as wide as those of Wi-Fi 6, 4K QAM, which achieves 20% higher transmission rates than the 1024 QAM of Wi-Fi 6, and multi-link operation, which combines channels across frequency bands for simultaneous transmission [2], [3]. IEEE 802.11be supports a maximum throughput of at least 30 Gbps and received final approval in September 2024 [4].
 
 The 802.11 standards share common characteristics.
 
@@ -956,7 +961,7 @@ When a single full-function device controls multiple reduced-function devices in
 | Characteristics of wireless links | Path loss, interference from other sources, and multipath propagation make bit errors common, and hidden terminals and fading make collisions hard to detect. |
 | SNR and BER | The higher the SNR, the lower the BER, and at a given SNR faster modulation has a higher BER, so modulation is chosen to suit the channel. |
 | CDMA | Each sender multiplies its bits by an orthogonal code, and a receiver recovers a desired sender's bits through the inner product with that code. |
-| 802.11 standards | b, a, g, n, and ac reach up to 11-1300 Mbps at 2.4 GHz or 5 GHz, all use CSMA/CA and the same frame structure, and are backward compatible. |
+| 802.11 standards | b, a, g, n, and ac reach up to 11-1300 Mbps at 2.4 GHz or 5 GHz, ax (Wi-Fi 6) and be (Wi-Fi 7) also use the 6 GHz band, and all use CSMA/CA and the same frame structure and are backward compatible. |
 | BSS and ESS | A BSS is the building block of stations and an optional AP, and an ESS is several BSSs with APs connected by a distribution system. |
 | Association | A device finds an AP by passive scanning of beacons or active scanning with probes, exchanges an association request and response, and obtains an address with DHCP. |
 | CSMA/CA | Unable to detect collisions, it avoids them with DIFS, a backoff counter that freezes, and optional RTS/CTS, and confirms success with link-layer ACKs. |
@@ -1047,3 +1052,14 @@ When a single full-function device controls multiple reduced-function devices in
    Assign channels 1, 6, and 11, the only set of three non-overlapping channels, to the three APs and interconnect the APs with a switch. The three APs then operate without interfering with each other, each at up to 11 Mbps, so the maximum aggregate rate is 3 × 11 = 33 Mbps.
 
    </details>
+
+---
+
+<br>
+
+## References
+
+1. Wi-Fi Alliance, "Wi-Fi Alliance® introduces Wi-Fi 6," Oct. 3, 2018. [Online]. Available: https://www.wi-fi.org/news-events/newsroom/wi-fi-alliance-introduces-wi-fi-6
+2. Wi-Fi Alliance, "Wi-Fi 7: Advanced connectivity for the next generation," The Beacon, Oct. 31, 2023. [Online]. Available: https://www.wi-fi.org/beacon/the-beacon/wi-fi-7-advanced-connectivity-for-the-next-generation
+3. Wi-Fi Alliance, "Wi-Fi (MAC/PHY)." Accessed: Dec. 20, 2026. [Online]. Available: https://www.wi-fi.org/wi-fi-macphy
+4. IEEE 802.11 Working Group, "Task Group BE (EHT) Group Information Update." Accessed: Dec. 20, 2026. [Online]. Available: https://www.ieee802.org/11/Reports/tgbe_update.htm

@@ -2,7 +2,7 @@
 
 [Repository Guide](../README.md) | [English](README.md) | [한국어](README.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 
 Each part corresponds to the chapter of the same number in Computer Networking: A Top-Down Approach.
 
@@ -65,7 +65,7 @@ Each part corresponds to the chapter of the same number in Computer Networking: 
 
 ## Supplementary Units
 
-Units that supplement topics corresponding to no week of the [progress table](../Course-Information.md#5-weekly-plan-and-progress). Chapters 23-26 follow Computer Networking: A Top-Down Approach, the 4G and 5G parts of Chapter 25 follow the 3GPP Technical Specifications, and Chapter 27 follows the IETF RFCs.
+Units that supplement topics corresponding to no week of the [progress table](../Course-Information.md#5-weekly-plan-and-progress). Chapters 23-26 follow Computer Networking: A Top-Down Approach, the 4G and 5G parts of Chapter 25 follow the 3GPP Technical Specifications, Chapter 27 follows the IETF RFCs, Chapter 28 follows the UC Berkeley CS 168 textbook, data center networking papers, and the IETF RFCs, and Chapter 29 follows the IETF RFCs and the UC Berkeley CS 168 textbook.
 
 | Unit | Topics | Documents |
 |:-----|:-----|:-----|
@@ -74,3 +74,5 @@ Units that supplement topics corresponding to no week of the [progress table](..
 | [Chapter 25 Cellular Networks and Mobility](Ch25_Cellular-Networks-and-Mobility/) | Generations of cellular technology, the 4G LTE architecture, bearers and GTP tunnels, 5G NR and the service-based core, principles of mobility management, indirect and direct routing, Mobile IP, LTE attach and handoff, call routing in GSM | [Lecture notes](Ch25_Cellular-Networks-and-Mobility/Concepts_Lecture.md) |
 | [Chapter 26 Network Security](Ch26_Network-Security/) | Principles of cryptography, message integrity and digital signatures, end-point authentication, securing e-mail, TLS, IPsec and VPNs, tunneling, comparison of VPN protocols, wireless LAN security, firewalls and intrusion detection systems | [Lecture notes](Ch26_Network-Security/Concepts_Lecture.md) |
 | [Chapter 27 QUIC and HTTP/3](Ch27_QUIC-and-HTTP3/) | Limits of the TCP, TLS, and HTTP/2 stack, connection IDs and connection migration, the 1-RTT and 0-RTT handshakes, streams and flow control, packet numbers and loss detection, HTTP/3 and QPACK | [Lecture notes](Ch27_QUIC-and-HTTP3/Concepts_Lecture.md) |
+| [Chapter 28 Data Center and AI Cluster Networks](Ch28_Data-Center-and-AI-Cluster-Networks/) | Bisection bandwidth and oversubscription, Clos and fat-tree, ECMP, incast and DCTCP, RDMA and RoCEv2, PFC, collectives and ring AllReduce | [Lecture notes](Ch28_Data-Center-and-AI-Cluster-Networks/Concepts_Lecture.md) |
+| [Chapter 29 TLS 1.3 and Internet Routing Security](Ch29_TLS-1.3-and-Internet-Routing-Security/) | TLS 1.3 (AEAD, 1-RTT handshake, HKDF key schedule, forward secrecy), Certificate Transparency and Merkle inclusion proofs, BGP prefix hijacking, RPKI and route origin validation, BGPsec and ASPA | [Lecture notes](Ch29_TLS-1.3-and-Internet-Routing-Security/Concepts_Lecture.md) |

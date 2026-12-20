@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-27
+> **최종 수정일:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 8; TCP/IP Protocol Suite, Forouzan, Ch 29, 30
 
@@ -59,6 +59,7 @@
 - [10. 무선 LAN 보안](#10-무선-lan-보안)
   - [10.1 WEP](#101-wep)
   - [10.2 IEEE 802.11i](#102-ieee-80211i)
+  - [10.3 WPA3](#103-wpa3)
 - [11. 방화벽과 침입 탐지 시스템](#11-방화벽과-침입-탐지-시스템)
   - [11.1 방화벽](#111-방화벽)
   - [11.2 전통적인 패킷 필터](#112-전통적인-패킷-필터)
@@ -191,7 +192,7 @@ $`k = 3`$ 인 예로 블록 암호의 원리를 본다. 3비트 입력(평문)�
 
 그러나 모든 입력과 출력의 대응을 미리 정한 완전한 표의 블록 암호는 구현하기 어렵다. $`k = 64`$ 이면 Alice와 Bob은 $`2^{64}`$ 개의 입력 값을 가진 표를 유지해야 하고, 키를 바꿀 때마다 표를 다시 만들어야 한다. 그래서 블록 암호는 보통 무작위로 순열한 표를 흉내 내는 함수를 쓴다. 예를 들어 64비트 블록을 8비트씩 8조각으로 나누어 각 조각을 다룰 만한 크기의 8비트 대 8비트 표($`T_1, \ldots, T_8`$)로 바꾸고, 8개의 출력 조각을 다시 64비트 블록으로 합친 뒤 64비트의 위치를 뒤섞는다. 이 출력을 다시 입력으로 넣어 이 과정을 $`n`$ 라운드 반복하면 64비트 암호문 블록이 나온다. 라운드를 반복하는 목적은 각 입력 비트가 최종 출력 비트의 대부분에 영향을 주게 하는 것이다(한 라운드만 쓰면 한 입력 비트는 64개 출력 비트 가운데 8개에만 영향을 준다). 이 블록 암호의 키는 8개의 순열 표이다(뒤섞는 함수는 공개되어 있다고 가정한다).
 
-오늘날 널리 쓰이는 블록 암호로는 DES(Data Encryption Standard), 3DES, AES(Advanced Encryption Standard)가 있다. 모두 미리 정한 표 대신 이와 비슷한(더 복잡하고 암호마다 고유한) 함수를 쓰며, 키는 비트열이다. DES는 64비트 블록과 56비트 키를 쓰고, AES는 128비트 블록과 128, 192, 256비트 키를 쓴다. 알고리즘의 키가 내부의 작은 표의 대응과 순열을 결정한다. 이 암호들에 대한 무차별 대입은 모든 키로 복호화해 보는 것이며, 키 길이가 $`n`$ 이면 가능한 키는 $`2^n`$ 개이다. 교재가 인용하는 NIST의 추정에 따르면 56비트 DES를 1초에 깨는(곧 $`2^{56}`$ 개의 키를 1초에 모두 시도하는) 기계로도 128비트 AES 키를 깨는 데는 약 149조 년이 걸린다.
+교재가 드는 대표적인 블록 암호는 DES(Data Encryption Standard), 3DES, AES(Advanced Encryption Standard)이다. 모두 미리 정한 표 대신 이와 비슷한(더 복잡하고 암호마다 고유한) 함수를 쓰며, 키는 비트열이다. DES는 64비트 블록과 56비트 키를 쓰고, AES는 128비트 블록과 128, 192, 256비트 키를 쓴다. 알고리즘의 키가 내부의 작은 표의 대응과 순열을 결정한다. 이 암호들에 대한 무차별 대입은 모든 키로 복호화해 보는 것이며, 키 길이가 $`n`$ 이면 가능한 키는 $`2^n`$ 개이다. 교재가 인용하는 NIST의 추정에 따르면 56비트 DES를 1초에 깨는(곧 $`2^{56}`$ 개의 키를 1초에 모두 시도하는) 기계로도 128비트 AES 키를 깨는 데는 약 149조 년이 걸린다. 다만 셋 가운데 오늘날 새로 쓸 수 있는 것은 AES뿐이다. NIST의 2019년 지침은 AES의 세 키 길이를 모두 허용하지만, 2-키 3DES(TDEA)로 암호화하는 것은 금지했고 3-키 3DES로 암호화하는 것은 2023년 말까지만 허용한 뒤 금지했다. 56비트 키의 DES는 이 지침이 다루는 승인 알고리즘에 들지도 않는다 [1].
 
 Forouzan은 이런 함수를 이루는 구성 요소를 설명한다. **P-박스(P-box, permutation box)** 는 전치 암호가 문자의 위치를 바꾸듯 비트의 위치를 바꾸며, 비트 수를 그대로 두거나 늘리거나 줄일 수 있다. **S-박스(S-box, substitution box)** 는 비트에 대한 작은 치환 암호로, 입력과 출력의 비트 수가 다를 수 있다. 배타적 논리합 연산은 $`n`$ 비트 데이터 조각과 $`n`$ 비트 키를 합치며, 보통 키가 쓰이는 유일한 단위이다. 순환 이동, 교환(워드 길이의 절반만큼의 순환 이동), 분할과 결합 연산은 비트를 더 뒤섞는다.
 
@@ -348,7 +349,7 @@ Bob이 Alice가 보냈다고 믿는 메시지(암호화되었을 수도 평문�
 
 "IOU100.99BOB"과 "IOU900.19BOB"은 체크섬이 같다. 원래 데이터가 주어지면 같은 체크섬을 가진 다른 데이터를 쉽게 찾을 수 있으므로, 이 체크섬은 앞의 요구 조건을 어긴다.
 
-널리 쓰이는 해시 알고리즘으로 Ron Rivest의 **MD5**와 **SHA-1(Secure Hash Algorithm)** 이 있다. MD5는 패딩(1 하나와 충분한 수의 0을 덧붙임), 원래 길이의 64비트 표현 덧붙이기, 누산기 초기화, 메시지의 16워드 블록을 네 라운드로 처리하는 반복의 네 단계로 128비트 해시를 계산한다. SHA-1은 MD5의 전신인 MD4와 비슷한 원리로 160비트 메시지 다이제스트를 만들며, 출력이 더 길어 더 안전하다.
+교재가 드는 해시 알고리즘은 Ron Rivest의 **MD5**와 **SHA-1(Secure Hash Algorithm)** 이다. MD5는 패딩(1 하나와 충분한 수의 0을 덧붙임), 원래 길이의 64비트 표현 덧붙이기, 누산기 초기화, 메시지의 16워드 블록을 네 라운드로 처리하는 반복의 네 단계로 128비트 해시를 계산한다. SHA-1은 MD5의 전신인 MD4와 비슷한 원리로 160비트 메시지 다이제스트를 만들며, 출력이 더 길어 더 안전하다. 그러나 두 해시는 모두 충돌 저항성이 깨졌다. RFC 6151은 디지털 서명처럼 충돌 저항성이 필요한 곳에서 MD5를 더는 받아들일 수 없다고 했고 [2], 2017년에는 처음으로 실제 SHA-1 충돌이 발표되었다 [3]. NIST는 디지털 서명 생성에 SHA-1을 쓰는 것을 금지하고 SHA-2 계열(SHA-256 등)과 SHA-3 계열을 모든 해시 용도에 허용하며 [1], TLS 1.2에서도 MD5와 SHA-1을 디지털 서명에 쓰면 안 된다 [4].
 
 ### 3.3 메시지 인증 코드
 
@@ -575,6 +576,8 @@ sequenceDiagram
 
 *그림 9. 실제 TLS 핸드셰이크*
 
+> **참고:** 위 여섯 단계는 교재가 단순화한 TLS 1.2까지의 핸드셰이크이다. 2018년의 TLS 1.3은 정적 RSA와 Diffie-Hellman 암호 집합을 없앴으므로, 3단계처럼 PMS를 서버의 공개 키로 암호화해 보내는 방식은 쓰지 않으며 공개 키에 기반한 모든 키 교환이 순방향 비밀성을 제공한다. 대칭 암호는 AEAD 알고리즘만 남았고, ServerHello 뒤의 핸드셰이크 메시지는 모두 암호화된다 [5]. TLS 1.0과 1.1은 2021년에 폐기되었다 [6]. TLS 1.3의 핸드셰이크는 29장에서 다룬다.
+
 ### 6.4 연결 종료
 
 Bob이나 Alice가 TLS 세션을 끝내려 할 때, 단순히 하부의 TCP 연결을 끝내는(Bob이 TCP FIN 세그먼트를 보내는) 방법을 생각할 수 있다. 그러나 이렇게 하면 **절단 공격(truncation attack)** 의 여지가 생긴다. Trudy가 진행 중인 TLS 세션 중간에 끼어들어 TCP FIN으로 세션을 일찍 끝내면, Alice는 Bob의 데이터 일부만 받았는데도 모두 받았다고 생각한다. 해결책은 레코드의 형식 필드로 그 레코드가 TLS 세션을 끝내는 것인지를 나타내는 것이다. 형식 필드는 평문으로 가지만 수신자가 레코드의 MAC으로 인증한다. 이렇게 하면 Alice가 종료 레코드를 받기 전에 TCP FIN을 받았을 때 이상이 있음을 안다.
@@ -602,7 +605,7 @@ graph TB
 
 - **Record 프로토콜:** 운반자이다. 다른 세 프로토콜의 메시지와 응용 계층에서 온 데이터를 실어 나르며, Record 프로토콜의 메시지는 전송 계층(보통 TCP)의 페이로드가 된다.
 - **Handshake 프로토콜:** Record 프로토콜이 쓸 보안 매개변수를 정한다. 암호 집합을 정하고, 키와 보안 매개변수를 제공하며, 서버를 클라이언트에게(필요하면 클라이언트를 서버에게) 인증한다.
-- **ChangeCipherSpec 프로토콜:** 협상한 보안 매개변수를 실제로 쓰기 시작하는 시점을 알린다.
+- **ChangeCipherSpec 프로토콜:** 협상한 보안 매개변수를 실제로 쓰기 시작하는 시점을 알린다. TLS 1.3에서는 이 메시지가 없어졌고, 미들박스와의 호환에 필요할 때만 뜻 없는 ChangeCipherSpec 레코드를 보내며 받는 쪽은 이를 그냥 버린다 [5].
 - **Alert 프로토콜:** 오류와 비정상 상황을 알린다.
 
 Forouzan은 **세션**과 **연결**도 구별한다. 세션은 클라이언트와 서버 사이의 연관으로, 세션이 맺어지면 두 당사자는 세션 식별자, (필요하면) 서로를 인증하는 인증서, 암호 집합, 그리고 메시지 인증과 암호화의 키를 만드는 데 쓸 마스터 비밀 같은 공통 정보를 가진다. 데이터를 주고받으려면 세션만으로는 부족하고 연결도 맺어야 한다. 두 당사자는 연결마다 두 난수를 교환하고 마스터 비밀로 인증과 기밀성에 필요한 키와 매개변수를 만든다. 한 세션에는 여러 연결이 있을 수 있으며, 연결은 같은 세션 안에서 끊었다가 다시 맺을 수 있다.
@@ -805,9 +808,9 @@ IKE를 두 단계로 나누는 주된 이유는 계산 비용이다. 2단계에�
 
 대표적인 터널링 방식은 다음과 같다.
 
-- **IP-in-IP:** IP 데이터그램을 다른 IP 데이터그램의 페이로드에 그대로 캡슐화하는 가장 단순한 방식이며, 별도의 터널 헤더가 없다[1].
-- **GRE(Generic Routing Encapsulation):** 임의의 네트워크 계층 프로토콜을 다른 네트워크 계층 프로토콜 위로 캡슐화하는 범용 방식이다. 바깥 헤더와 안쪽 패킷 사이에 GRE 헤더가 들어간다[2].
-- **L2TP(Layer Two Tunneling Protocol):** 계층 2의 PPP 프레임(21장)을 터널로 운반하는 프로토콜이다[3]. L2TP 자체는 암호화를 제공하지 않으며, L2TP를 IPsec으로 보호하면 IPsec이 터널에 인증, 기밀성, 무결성, 재전송 방지를 더한다[4].
+- **IP-in-IP:** IP 데이터그램을 다른 IP 데이터그램의 페이로드에 그대로 캡슐화하는 가장 단순한 방식이며, 별도의 터널 헤더가 없다[7].
+- **GRE(Generic Routing Encapsulation):** 임의의 네트워크 계층 프로토콜을 다른 네트워크 계층 프로토콜 위로 캡슐화하는 범용 방식이다. 바깥 헤더와 안쪽 패킷 사이에 GRE 헤더가 들어간다[8].
+- **L2TP(Layer Two Tunneling Protocol):** 계층 2의 PPP 프레임(21장)을 터널로 운반하는 프로토콜이다[9]. L2TP 자체는 암호화를 제공하지 않으며, L2TP를 IPsec으로 보호하면 IPsec이 터널에 인증, 기밀성, 무결성, 재전송 방지를 더한다[10].
 - **IPsec 터널 모드:** 7.4절처럼 원래 IP 데이터그램 전체를 암호화하고 인증하여 새 IP 헤더를 붙인다. 터널링에 보안을 함께 제공한다.
 
 > **주의:** 터널링 자체는 보안을 뜻하지 않는다. IP-in-IP와 GRE는 패킷을 캡슐화할 뿐 암호화나 인증을 하지 않으므로, VPN처럼 기밀성이 필요하면 IPsec이나 TLS 같은 보안 프로토콜과 함께 써야 한다.
@@ -823,9 +826,9 @@ VPN은 보안 터널을 만드는 계층과 방식에 따라 여러 프로토콜
 | 방식 | 동작 계층 | 터널로 운반하는 것 | 보호 방법 |
 |:-----|:-----|:-----|:-----|
 | IPsec | 네트워크 계층 | IP 데이터그램(터널 모드에서는 원래 데이터그램 전체) | AH나 ESP, 보안 연관(SA), IKE로 키 교환. SA에 예를 들어 CBC를 쓰는 3DES와 MD5를 쓰는 HMAC을 지정 |
-| TLS 기반 VPN | 전송 계층(TLS) 위 | TLS 레코드에 담은 트래픽 | TLS 핸드셰이크로 인증서 기반 인증과 키 합의, 레코드마다 암호화와 MAC. OpenVPN이 이런 TLS 기반 방식의 예이다[5] |
-| L2TP/IPsec | 데이터 링크 계층의 터널(L2TP)을 네트워크 계층의 IPsec으로 보호 | PPP 프레임[3] | L2TP 터널에 IPsec이 인증, 기밀성, 무결성, 재전송 방지를 더함[4] |
-| WireGuard | 네트워크 계층(계층 3) | IP 패킷을 UDP로 | Curve25519 정적 키, NoiseIK 핸드셰이크, UDP 위의 ChaCha20Poly1305 인증 암호화[5] |
+| TLS 기반 VPN | 전송 계층(TLS) 위 | TLS 레코드에 담은 트래픽 | TLS 핸드셰이크로 인증서 기반 인증과 키 합의, 레코드마다 암호화와 MAC. OpenVPN이 이런 TLS 기반 방식의 예이다[11] |
+| L2TP/IPsec | 데이터 링크 계층의 터널(L2TP)을 네트워크 계층의 IPsec으로 보호 | PPP 프레임[9] | L2TP 터널에 IPsec이 인증, 기밀성, 무결성, 재전송 방지를 더함[10] |
+| WireGuard | 네트워크 계층(계층 3) | IP 패킷을 UDP로 | Curve25519 정적 키, NoiseIK 핸드셰이크, UDP 위의 ChaCha20Poly1305 인증 암호화[11] |
 
 *표 6. VPN 프로토콜의 비교*
 
@@ -897,6 +900,17 @@ sequenceDiagram
 2. **상호 인증과 마스터 키(master key, MK) 생성:** 인증은 무선 클라이언트와 인증 서버 사이에서 이루어지며, AP는 둘 사이에서 메시지를 중계한다. **EAP(Extensible Authentication Protocol)** 가 클라이언트와 인증 서버 사이의 요청 응답 메시지 형식을 정한다. EAP 메시지는 무선 링크에서 EAPoL(EAP over LAN)로 캡슐화되고, AP에서 꺼내어 RADIUS 프로토콜로 다시 캡슐화되어 UDP/IP로 인증 서버에 간다. 802.11i는 특정 인증 방법을 강제하지 않지만 흔히 EAP-TLS를 쓰며, EAP-TLS는 3절과 비슷한 공개 키 기법(논스 암호화와 메시지 다이제스트 포함)으로 클라이언트와 인증 서버가 서로를 인증하고 두 쪽이 모두 아는 MK를 만들게 한다.
 3. **쌍별 마스터 키(pairwise master key, PMK) 생성:** MK는 클라이언트와 인증 서버만 아는 공유 비밀이며, 두 쪽은 각자 MK로 둘째 키인 PMK를 만든다. 인증 서버는 PMK를 AP에 보낸다. 이제 클라이언트와 AP는 공유 키를 가지고 서로를 인증했다. WEP에서는 키 분배 문제를 전혀 다루지 않았다는 점과 대조된다.
 4. **임시 키(temporal key, TK) 생성:** 클라이언트와 AP는 PMK로 통신에 쓸 추가 키를 만들며, 그 가운데 TK는 무선 링크로 보내는 데이터의 링크 수준 암호화에 쓴다. 802.11i는 AES 기반 암호화를 비롯한 여러 암호화 방식을 제공한다.
+
+### 10.3 WPA3
+
+2018년 6월 Wi-Fi Alliance는 개인용과 기업용 Wi-Fi 네트워크를 위한 다음 세대 보안으로 WPA3를 발표했다. WPA3는 전환 모드로 WPA2 장치와도 함께 동작한다 [12].
+
+- **WPA3-Personal:** WPA2-Personal의 사전 공유 키(PSK)를 **SAE(Simultaneous Authentication of Equals)** 로 바꾸었다. SAE는 비밀번호만으로 두 쪽을 인증하고 공유 비밀을 만드는 키 교환 프로토콜이며, 비밀번호를 키 유도가 아니라 비밀번호를 안다는 증명에 쓴다. SAE 핸드셰이크는 클라이언트마다 새 PMK를 만들고, 이 PMK로 기존의 4-way 핸드셰이크(10.2절의 4단계)를 하여 세션 키를 만든다 [13].
+- **오프라인 사전 공격 저항:** 공격자는 교환을 엿보거나 교환에 한 번 참여한 뒤 네트워크와 더 주고받지 않고 모든 비밀번호를 시도해 볼 수 없다. 비밀번호를 알아내는 유일한 방법은 공격 한 번에 비밀번호 하나씩만 추측하는 능동 공격을 되풀이하는 것이다. 또 비밀번호가 알려지더라도 교환을 엿보아 세션 키를 알아낼 수 없으므로 순방향 비밀성을 제공한다 [13].
+- **관리 프레임 보호:** WPA3는 모든 모드에서 PMF(Protected Management Frames)를 의무로 하여, 연결 해제(Disassociate)와 인증 해제(Deauthenticate) 같은 관리 프레임을 도청과 위조로부터 보호한다 [13].
+- **WPA3-Enterprise의 192비트 모드:** 민감한 환경을 위한 선택 사항으로, 인증 암호화에 GCMP-256, 키 유도와 키 확인에 HMAC-SHA384, 키 설정과 인증에 384비트 타원 곡선의 ECDH와 ECDSA를 쓴다 [13].
+
+오늘날 WPA3는 Wi-Fi CERTIFIED 장치에 의무이다 [14].
 
 ---
 
@@ -1037,20 +1051,20 @@ alert icmp $EXTERNAL_NET any -> $HOME_NET any
 |:-----|:-----|
 | 안전한 통신의 속성 | 기밀성, 메시지 무결성, 종단점 인증, 운영 보안이 필요하며, 침입자는 도청하고 메시지를 수정, 삽입, 삭제할 수 있다. |
 | 보안 목표와 공격 | 기밀성은 스누핑과 트래픽 분석, 무결성은 수정, 가장, 재전송, 부인, 가용성은 서비스 거부로 위협받는다. |
-| 대칭 키 암호 | 송신자와 수신자가 같은 비밀 키를 쓰며, 고전 암호는 통계 분석으로 깨지고 현대 블록 암호(DES, 3DES, AES)는 큰 블록과 긴 키를 쓴다. |
+| 대칭 키 암호 | 송신자와 수신자가 같은 비밀 키를 쓰며, 고전 암호는 통계 분석으로 깨지고 현대 블록 암호(DES, 3DES, AES)는 큰 블록과 긴 키를 쓰며, 오늘날 새로 쓸 수 있는 것은 AES이다. |
 | CBC | 첫 블록에 IV를, 이후 블록에 앞 암호문 블록을 XOR하여 같은 평문 블록이 다른 암호문이 되게 한다. |
 | 공개 키 암호와 RSA | 공개 키로 암호화하고 개인 키로 복호화하며, RSA는 $`c = m^e \bmod n`$, $`m = c^d \bmod n`$ 이고 안전성은 인수분해의 어려움에 기댄다. |
 | 세션 키 | 느린 공개 키 암호로 대칭 세션 키만 전달하고, 데이터는 빠른 대칭 키 암호로 암호화한다. |
 | Diffie-Hellman 키 합의 | 두 당사자가 $`g^x \bmod p`$ 와 $`g^y \bmod p`$ 를 주고받아 둘 다 $`g^{xy} \bmod p`$ 를 세션 키로 계산하며, 인증이 없으면 중간자 공격에 취약하다. |
-| 해시와 MAC | 암호학적 해시는 충돌을 찾기 어려워야 하며, MAC은 메시지와 공유 인증 키의 해시로 출처와 무결성을 확인한다. |
+| 해시와 MAC | 암호학적 해시는 충돌을 찾기 어려워야 하며, MAC은 메시지와 공유 인증 키의 해시로 출처와 무결성을 확인한다. MD5와 SHA-1은 충돌이 발견되어 서명에 쓰지 않는다. |
 | 전자 서명과 CA | 메시지 해시를 개인 키로 서명하여 검증 가능하고 위조할 수 없게 하며, CA가 공개 키를 신원에 묶는 인증서를 발급한다. |
 | 종단점 인증 | IP 주소나 암호만으로는 스푸핑과 재전송 공격에 약하며, 논스를 공유 키로 암호화하게 하면 상대가 지금 살아 있음을 확인할 수 있다. |
 | 전자 메일 보안 | 세션 키와 수신자의 공개 키로 기밀성을, 송신자의 전자 서명으로 인증과 무결성을 얻으며 PGP가 이 설계를 따른다. |
-| TLS | 핸드셰이크로 알고리즘과 논스를 교환해 마스터 비밀과 네 키를 만들고, 레코드마다 순서 번호를 포함한 MAC과 암호화로 보호하며, 종료는 레코드 형식으로 알린다. |
+| TLS | 핸드셰이크로 알고리즘과 논스를 교환해 마스터 비밀과 네 키를 만들고, 레코드마다 순서 번호를 포함한 MAC과 암호화로 보호하며, 종료는 레코드 형식으로 알린다. TLS 1.3은 RSA 키 전송을 없애고 순방향 비밀성이 있는 키 교환만 쓴다. |
 | IPsec | AH(인증과 무결성)와 ESP(기밀성 포함)를 단방향 SA 위에서 쓰며, 터널 모드는 원래 데이터그램 전체를 암호화하고 새 IP 헤더를 붙인다. |
 | IKE | 두 단계로 인증된 IKE SA를 만들고 그 위에서 방향마다 IPsec SA를 만든다. |
 | 터널링과 VPN | 패킷을 다른 패킷에 캡슐화하는 터널링(IP-in-IP, GRE, L2TP)은 그 자체로 보안이 아니며, IPsec, TLS 기반 VPN, L2TP/IPsec, WireGuard가 보호를 더한다. |
-| 무선 LAN 보안 | WEP는 짧은 IV와 CRC 때문에 취약하며, 802.11i는 인증 서버, EAP, MK, PMK, TK의 네 단계로 강한 인증과 키 분배를 제공한다. |
+| 무선 LAN 보안 | WEP는 짧은 IV와 CRC 때문에 취약하며, 802.11i는 인증 서버, EAP, MK, PMK, TK의 네 단계로 강한 인증과 키 분배를 제공하며, WPA3는 SAE로 오프라인 사전 공격을 막는다. |
 | 방화벽과 IDS | 패킷 필터, 상태 기반 필터, 응용 게이트웨이가 트래픽을 통제하고, IDS는 깊은 패킷 검사로 시그니처 기반이나 이상 기반 탐지를 한다. |
 
 ---
@@ -1128,8 +1142,17 @@ alert icmp $EXTERNAL_NET any -> $HOME_NET any
 
 ## 참고 문헌
 
-1. C. Perkins, "IP Encapsulation within IP," RFC 2003, Oct. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2003
-2. D. Farinacci, T. Li, S. Hanks, D. Meyer, and P. Traina, "Generic Routing Encapsulation (GRE)," RFC 2784, Mar. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2784
-3. W. Townsley et al., "Layer Two Tunneling Protocol 'L2TP'," RFC 2661, Aug. 1999. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2661
-4. B. Patel, B. Aboba, W. Dixon, G. Zorn, and S. Booth, "Securing L2TP using IPsec," RFC 3193, Nov. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3193
-5. J. A. Donenfeld, "WireGuard: Next Generation Kernel Network Tunnel," in *Proc. Network and Distributed System Security Symp. (NDSS)*, 2017.
+1. E. Barker and A. Roginsky, "Transitioning the Use of Cryptographic Algorithms and Key Lengths," NIST Special Publication 800-131A Rev. 2, Mar. 2019. [Online]. Available: https://doi.org/10.6028/NIST.SP.800-131Ar2
+2. S. Turner and L. Chen, "Updated Security Considerations for the MD5 Message-Digest and the HMAC-MD5 Algorithms," RFC 6151, Mar. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6151
+3. M. Stevens, E. Bursztein, P. Karpman, A. Albertini, and Y. Markov, "The first collision for full SHA-1," Cryptology ePrint Archive, Paper 2017/190, 2017. [Online]. Available: https://eprint.iacr.org/2017/190
+4. L. Velvindron, K. Moriarty, and A. Ghedini, "Deprecating MD5 and SHA-1 Signature Hashes in TLS 1.2 and DTLS 1.2," RFC 9155, Dec. 2021. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9155
+5. E. Rescorla, "The Transport Layer Security (TLS) Protocol Version 1.3," RFC 8446, Aug. 2018. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8446
+6. K. Moriarty and S. Farrell, "Deprecating TLS 1.0 and TLS 1.1," BCP 195, RFC 8996, Mar. 2021. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8996
+7. C. Perkins, "IP Encapsulation within IP," RFC 2003, Oct. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2003
+8. D. Farinacci, T. Li, S. Hanks, D. Meyer, and P. Traina, "Generic Routing Encapsulation (GRE)," RFC 2784, Mar. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2784
+9. W. Townsley et al., "Layer Two Tunneling Protocol 'L2TP'," RFC 2661, Aug. 1999. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2661
+10. B. Patel, B. Aboba, W. Dixon, G. Zorn, and S. Booth, "Securing L2TP using IPsec," RFC 3193, Nov. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3193
+11. J. A. Donenfeld, "WireGuard: Next Generation Kernel Network Tunnel," in *Proc. Network and Distributed System Security Symp. (NDSS)*, 2017.
+12. Wi-Fi Alliance, "Wi-Fi Alliance® introduces Wi-Fi CERTIFIED WPA3™ security," Jun. 25, 2018. [Online]. Available: https://www.wi-fi.org/news-events/newsroom/wi-fi-alliance-introduces-wi-fi-certified-wpa3-security
+13. Wi-Fi Alliance, "Wi-Fi CERTIFIED WPA3™ Technology Overview," Jan. 2021. [Online]. Available: https://www.wi-fi.org/system/files/Wi-Fi_CERTIFIED_WPA3_Technology_Overview_202101.pdf
+14. Wi-Fi Alliance, "Security." Accessed: Dec. 20, 2026. [Online]. Available: https://www.wi-fi.org/discover-wi-fi/security

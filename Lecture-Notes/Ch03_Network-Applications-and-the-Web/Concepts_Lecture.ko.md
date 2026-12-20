@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-27
+> **최종 수정일:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 2; TCP/IP Protocol Suite, Forouzan, Ch 17, 22
 
@@ -282,7 +282,7 @@ UDP는 최소한의 서비스만 제공하는 가볍고 간소한 전송 프로�
 
 ### 3.3 인터넷이 제공하지 않는 서비스
 
-전송 서비스의 네 차원 중 TCP는 신뢰적 데이터 전송을 제공하고, 응용 계층의 SSL로 쉽게 보안을 더할 수 있다. 그러나 오늘날의 인터넷 전송 프로토콜은 **처리량 보장과 타이밍 보장**을 제공하지 않는다. 그렇다고 인터넷 전화 같은 시간 민감 응용을 쓸 수 없는 것은 아니며, 이런 응용은 보장이 없다는 점에 최대한 대처하도록 설계되어 대체로 잘 동작한다. 그러나 지연이 지나치거나 종단 간 처리량이 제한되면 이런 설계에도 한계가 있다.
+전송 서비스의 네 차원 중 TCP는 신뢰적 데이터 전송을 제공하고, 응용 계층의 TLS로 쉽게 보안을 더할 수 있다. 그러나 오늘날의 인터넷 전송 프로토콜은 **처리량 보장과 타이밍 보장**을 제공하지 않는다. 그렇다고 인터넷 전화 같은 시간 민감 응용을 쓸 수 없는 것은 아니며, 이런 응용은 보장이 없다는 점에 최대한 대처하도록 설계되어 대체로 잘 동작한다. 그러나 지연이 지나치거나 종단 간 처리량이 제한되면 이런 설계에도 한계가 있다.
 
 | 응용 | 응용 계층 프로토콜 | 전송 프로토콜 |
 |:-----|:-----|:-----|
@@ -369,15 +369,15 @@ Kurose는 URL을 객체를 보관하는 서버의 **호스트 이름**과 객체
 
 **CGI.** **CGI(Common Gateway Interface)** 는 동적 문서를 만들고 다루는 기술로, 동적 문서를 어떻게 쓰고, 프로그램에 데이터를 어떻게 넣고, 출력 결과를 어떻게 쓰는지를 정한 표준의 모음이다. CGI는 새 언어가 아니라 C, C++, 셸, Perl 같은 여러 언어로 프로그램을 쓸 때 따를 규칙과 용어를 정의한다. 이름의 "common"은 어떤 언어나 플랫폼에도 공통인 규칙을, "gateway"는 CGI 프로그램이 데이터베이스나 그래픽 패키지 같은 다른 자원에 접근할 수 있음을, "interface"는 어떤 CGI 프로그램에서든 쓸 수 있는 정해진 용어, 변수, 호출이 있음을 뜻한다. 브라우저의 입력은 폼(form)으로 서버에 보낸다. 입력이 짧으면 `http://www.deanza/cgi-bin/prog.pl?23`처럼 URL 뒤에 물음표와 함께 붙이고, 서버는 물음표 앞부분으로 실행할 프로그램을 찾고 뒷부분(23)을 입력으로 해석한다. 입력이 길면 브라우저가 폼을 채워 보낸다. CGI 프로그램의 출력은 항상 헤더와 본문 두 부분이며, 둘 사이는 빈 줄로 구분한다. 헤더는 화면에 보이지 않지만 브라우저가 본문을 해석하는 데 쓴다.
 
-**스크립트 기술.** 동적 문서의 일부가 요청마다 바뀌지 않는다면 CGI는 비효율적이다. 예를 들어 자동차 부품의 재고와 가격은 바뀌지만 이름, 설명, 그림은 고정되어 있다면, CGI는 요청마다 문서 전체를 새로 만든다. 그래서 고정된 부분을 HTML로 쓰고 바뀌는 부분만 서버가 실행할 **스크립트(script)** 로 문서에 넣는다. Perl 기반의 PHP(Hypertext Preprocessor), Java로 스크립트를 쓰는 JSP(Java Server Pages), Visual Basic을 쓰는 Microsoft의 ASP(Active Server Pages), SQL 질의를 HTML에 넣는 ColdFusion이 있다. 이런 문서를 서버 쪽 동적 문서라고도 한다.
+**스크립트 기술.** 동적 문서의 일부가 요청마다 바뀌지 않는다면 CGI는 비효율적이다. 예를 들어 자동차 부품의 재고와 가격은 바뀌지만 이름, 설명, 그림은 고정되어 있다면, CGI는 요청마다 문서 전체를 새로 만든다. 그래서 고정된 부분을 HTML로 쓰고 바뀌는 부분만 서버가 실행할 **스크립트(script)** 로 문서에 넣는다. 교재는 그 예로 Perl 기반의 PHP(Hypertext Preprocessor), Java로 스크립트를 쓰는 JSP(Java Server Pages), Visual Basic을 쓰는 Microsoft의 ASP(Active Server Pages), SQL 질의를 HTML에 넣는 ColdFusion을 든다. 이런 문서를 서버 쪽 동적 문서라고도 한다.
 
-**Java 애플릿과 JavaScript.** 활성 문서를 만드는 한 방법은 **Java 애플릿(applet)** 이다. 애플릿은 서버에서 Java로 작성하여 컴파일해 둔 바이트코드(이진) 형식의 프로그램이며, 브라우저가 애플릿의 인스턴스를 만들어 실행한다. 브라우저는 URL로 애플릿을 직접 요청하거나, 애플릿의 주소를 태그로 넣은 HTML 파일을 가져와 실행한다. 활성 부분이 작으면 스크립트 언어로 써서 클라이언트가 해석하며 바로 실행할 수 있는데, 이때 스크립트는 이진이 아니라 소스 코드(텍스트)이며 보통 **JavaScript**를 쓴다. 활성 문서를 클라이언트 쪽 동적 문서라고도 한다.
+**Java 애플릿, JavaScript, WebAssembly.** 교재가 드는 활성 문서의 한 방법은 **Java 애플릿(applet)** 이다. 애플릿은 서버에서 Java로 작성하여 컴파일해 둔 바이트코드(이진) 형식의 프로그램이며, 브라우저가 애플릿의 인스턴스를 만들어 실행하였다. 그러나 오늘날의 웹 브라우저는 애플릿을 지원하지 않으며, Java도 JDK 9에서 Applet API를 사용 중단으로 표시한 뒤 JDK 26에서 제거했다 [1]. 활성 부분이 작으면 스크립트 언어로 써서 클라이언트가 해석하며 바로 실행할 수 있는데, 이때 스크립트는 이진이 아니라 소스 코드(텍스트)이며 보통 **JavaScript**를 쓴다. 이진 형식으로 브라우저에서 실행할 코드에는 2019년 12월에 W3C 권고안이 된 **WebAssembly**를 쓸 수 있다. WebAssembly는 효율적인 실행을 위해 설계된 안전하고 이식성 있는 저수준 형식이며, HTML, CSS, JavaScript에 이어 웹의 네 번째 언어가 되었다 [2]. 활성 문서를 클라이언트 쪽 동적 문서라고도 한다.
 
 | 종류 | 내용이 정해지는 시점 | 실행되는 곳 | 기술 |
 |:-----|:-----|:-----|:-----|
 | 정적 문서 | 파일을 만들 때 | 없음 (사본만 전송) | HTML, XML, XSL, XHTML |
 | 동적 문서 | 요청이 올 때 서버에서 | 서버 | CGI, PHP, JSP, ASP, ColdFusion |
-| 활성 문서 | 클라이언트에서 실행할 때 | 클라이언트 (브라우저) | Java 애플릿, JavaScript |
+| 활성 문서 | 클라이언트에서 실행할 때 | 클라이언트 (브라우저) | JavaScript, WebAssembly (예전의 Java 애플릿) |
 
 *표 5. 웹 문서의 세 가지 종류*
 
@@ -640,7 +640,7 @@ Content-length: 2000
 
 ### 5.8 HTTP와 보안
 
-HTTP 자체는 보안을 제공하지 않는다. 그러나 HTTP를 SSL 위에서 실행할 수 있으며, 이 경우를 **HTTPS**라 한다. HTTPS는 기밀성, 클라이언트와 서버 인증, 데이터 무결성을 제공한다. 브라우저의 URL이 http: 대신 https:로 시작하면 SSL을 쓰는 것이다. HTTPS 서버는 기본적으로 포트 443을 쓴다 [1]. SSL과 TLS의 동작은 26장에서 다룬다.
+HTTP 자체는 보안을 제공하지 않는다. 그러나 HTTP를 TLS 위에서 실행할 수 있으며, 이 경우를 **HTTPS**라 한다. HTTPS는 기밀성, 클라이언트와 서버 인증, 데이터 무결성을 제공한다. 브라우저의 URL이 http: 대신 https:로 시작하면 TLS를 쓰는 것이다. HTTPS 서버는 기본적으로 포트 443을 쓴다 [3]. TLS의 전신인 SSL은 버전 3.0까지 모두 폐기되어 쓰면 안 된다 [4]. TLS의 동작은 26장에서, TLS 1.3은 29장에서 다룬다.
 
 ---
 
@@ -843,7 +843,7 @@ Forouzan도 클라이언트가 요청에 조건을 붙일 수 있으며, 가장 
 
 ## 8. HTTP/2
 
-HTTP/1.1의 지속 연결과 파이프라이닝 위에, **HTTP/2**는 같은 연결 안에서 여러 요청과 응답을 섞어(interleave) 보낼 수 있게 하고, 연결 안의 HTTP 요청 메시지와 응답 메시지에 우선순위를 매기는 메커니즘을 더한다. Kurose는 HTTP/2가 RFC 7540으로 명세되었다고 소개하며, 이후 RFC 9113이 RFC 7540을 폐기하고 HTTP/2를 새로 명세하였다 [2]. 요청과 응답을 섞어 보내면 여러 객체가 연결 하나를 동시에 나누어 쓸 수 있다.
+HTTP/1.1의 지속 연결과 파이프라이닝 위에, **HTTP/2**는 같은 연결 안에서 여러 요청과 응답을 섞어(interleave) 보낼 수 있게 하고, 연결 안의 HTTP 요청 메시지와 응답 메시지에 우선순위를 매기는 메커니즘을 더한다. Kurose는 HTTP/2가 RFC 7540으로 명세되었다고 소개하며, 이후 RFC 9113이 RFC 7540을 폐기하고 HTTP/2를 새로 명세하였다 [5]. 요청과 응답을 섞어 보내면 여러 객체가 연결 하나를 동시에 나누어 쓸 수 있다.
 
 ---
 
@@ -860,9 +860,9 @@ HTTP/1.1의 지속 연결과 파이프라이닝 위에, **HTTP/2**는 같은 연
 | 소켓 | 응용 계층과 전송 계층 사이의 인터페이스이며, 수신 프로세스는 IP 주소와 포트 번호로 식별한다. |
 | 반복 서버와 동시 서버 | 반복 서버는 요청을 하나씩, 동시 서버는 여럿을 동시에 처리하며, UDP 서버는 주로 반복형, TCP 서버는 주로 동시형이다. |
 | 전송 서비스의 네 차원 | 신뢰적 데이터 전송, 처리량, 타이밍, 보안이며, 인터넷은 처리량과 타이밍 보장을 제공하지 않는다. |
-| TCP와 UDP 서비스 | TCP는 연결형, 신뢰적 전송, 혼잡 제어를 제공하고 SSL로 보안을 더할 수 있으며, UDP는 최소한의 비연결형 서비스이다. |
+| TCP와 UDP 서비스 | TCP는 연결형, 신뢰적 전송, 혼잡 제어를 제공하고 TLS로 보안을 더할 수 있으며, UDP는 최소한의 비연결형 서비스이다. |
 | 응용 계층 프로토콜 | 메시지의 종류, 구문, 의미, 송수신 규칙을 정하며, RFC로 공개된 것과 사유 프로토콜이 있다. |
-| 웹 문서 | 정적 문서, 서버에서 만드는 동적 문서(CGI, 스크립트), 클라이언트에서 실행하는 활성 문서(애플릿, JavaScript)가 있다. |
+| 웹 문서 | 정적 문서, 서버에서 만드는 동적 문서(CGI, 스크립트), 클라이언트에서 실행하는 활성 문서(JavaScript, WebAssembly, 예전의 애플릿)가 있다. |
 | HTTP | TCP 포트 80을 쓰는 무상태 요청과 응답 프로토콜이며, 요청은 요청 줄, 헤더, 본문, 응답은 상태 줄, 헤더, 본문으로 이루어진다. |
 | 비지속 연결과 지속 연결 | 비지속 연결은 객체마다 2 RTT가 들고, 지속 연결은 연결 하나로 여러 객체를 보내며 파이프라이닝으로 요청을 연달아 보낸다. |
 | 쿠키 | Set-cookie와 Cookie 헤더, 쿠키 파일, 백엔드 데이터베이스로 무상태 HTTP 위에 사용자 세션을 만든다. |
@@ -951,5 +951,8 @@ HTTP/1.1의 지속 연결과 파이프라이닝 위에, **HTTP/2**는 같은 연
 
 ## 참고 문헌
 
-1. E. Rescorla, "HTTP Over TLS," RFC 2818, May 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2818
-2. M. Thomson and C. Benfield, Eds., "HTTP/2," RFC 9113, Jun. 2022. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9113
+1. OpenJDK, "JEP 504: Remove the Applet API." Accessed: Dec. 20, 2026. [Online]. Available: https://openjdk.org/jeps/504
+2. W3C, "World Wide Web Consortium (W3C) brings a new language to the Web as WebAssembly becomes a W3C Recommendation," Dec. 5, 2019. [Online]. Available: https://www.w3.org/press-releases/2019/wasm/
+3. E. Rescorla, "HTTP Over TLS," RFC 2818, May 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2818
+4. R. Barnes, M. Thomson, A. Pironti, and A. Langley, "Deprecating Secure Sockets Layer Version 3.0," RFC 7568, Jun. 2015. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7568
+5. M. Thomson and C. Benfield, Eds., "HTTP/2," RFC 9113, Jun. 2022. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9113

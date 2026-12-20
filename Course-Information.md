@@ -2,7 +2,7 @@
 
 [Repository Guide](README.md) | [English](Course-Information.md) | [한국어](Course-Information.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 
 ## Table of Contents
 
@@ -90,7 +90,7 @@
 | W15 | 6/9, 6/10 | SNMP/HTTP/WWW | Final exam, end of term |
 | W16 | 6/16, 6/17 | Final exam | - |
 
-`Ch23`-`Ch27` are supplementary units on topics outside the syllabus, so they correspond to no week in the progress table above.
+`Ch23`-`Ch29` are supplementary units on topics outside the syllabus, so they correspond to no week in the progress table above.
 
 ---
 
@@ -103,4 +103,4 @@
 | Textbook | B. A. Forouzan, *TCP/IP Protocol Suite*, 4th ed. New York, NY, USA: McGraw-Hill, 2010. |
 | Main Reference | J. F. Kurose and K. W. Ross, *Computer Networking: A Top-Down Approach*, 7th ed. Hoboken, NJ, USA: Pearson, 2017. |
 | Lecture Slides | Chapter slides and annotated copies provided by the instructor, and student presentation materials |
-| Supplementary-Unit Reference | 3GPP TS 23.401 (GPRS enhancements for E-UTRAN access), 3GPP TS 23.501 (System architecture for the 5G System), RFC 9000 (QUIC), RFC 9114 (HTTP/3) |
+| Supplementary-Unit Reference | 3GPP TS 23.401 (GPRS enhancements for E-UTRAN access), 3GPP TS 23.501 (System architecture for the 5G System), RFC 9000 (QUIC), RFC 9114 (HTTP/3), UC Berkeley CS 168 Textbook (data centers, collective operations, TLS, BGP), Al-Fares et al. fat-tree paper (SIGCOMM 2008), RFC 2992 (ECMP), DCTCP paper (SIGCOMM 2010) and RFC 8257, Guo et al. RDMA paper (SIGCOMM 2016), Gangidi et al. RoCE paper (SIGCOMM 2024), IEEE 802.1Qbb (PFC), UEC Specification 1.0, RFC 8446 and RFC 9846 (TLS 1.3), RFC 5116 (AEAD), RFC 9162 (Certificate Transparency 2.0), RIPE NCC YouTube hijacking case study, RFC 7454, RFC 6811 (route origin validation), RFC 8205 (BGPsec), ASPA verification Internet-Draft |

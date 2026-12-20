@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 3; TCP/IP Protocol Suite, Forouzan, Ch 13, 14
 
@@ -787,32 +787,7 @@ The fields of the pseudoheader are similar to the last 12 bytes of the IPv4 head
 
 We compute the checksum of a user datagram with source IP address 153.18.8.105, destination IP address 171.2.14.10, source port 1087, destination port 13, and data `TESTING` (7 bytes). The total length is 8 + 7 = 15 bytes, and because the number of data bytes is odd, one byte filled with 0 is appended for the computation only. Each IP address becomes two 16-bit words, and the third row of the pseudoheader becomes a word combining 8 bits of 0s with protocol number 17, followed by the UDP total length 15.
 
-```text
-Pseudoheader:
-  10011001 00010010   153.18
-  00001000 01101001   8.105
-  10101011 00000010   171.2
-  00001110 00001010   14.10
-  00000000 00010001   0 and 17
-  00000000 00001111   15
-UDP header:
-  00000100 00111111   1087
-  00000000 00001101   13
-  00000000 00001111   15
-  00000000 00000000   0 (checksum)
-Data:
-  01010100 01000101   T and E
-  01010011 01010100   S and T
-  01001001 01001110   I and N
-  01000111 00000000   G and 0 (padding)
----------------------------------------
-  10010110 11101011   Sum
-  01101001 00010100   Checksum
-```
-
-*Figure 16. UDP checksum computation including the pseudoheader*
-
-The sum is the one's complement sum `10010110 11101011` (`0x96EB`), and the checksum is its one's complement `01101001 00010100` (`0x6914`). The pseudoheader and the appended byte are used only for the computation and are dropped when the user datagram is passed to IP.
+Written in hexadecimal, the 16-bit words are 9912, 0869, AB02, 0E0A, 0011, 000F for the pseudoheader, 043F, 000D, 000F, 0000 (checksum) for the UDP header, and 5445 (T and E), 5354 (S and T), 494E (I and N), 4700 (G and padding 0) for the data. Adding them as in Section 8.2 gives the ordinary sum 0x296E9; wrapping the carry 2 out of the 16 bits back into the low 16 bits gives the one's complement sum `10010110 11101011` (`0x96EB`). The checksum is its one's complement `01101001 00010100` (`0x6914`). The pseudoheader and the appended byte are used only for the computation and are dropped when the user datagram is passed to IP.
 
 ### 8.5 Optional Use of the Checksum
 

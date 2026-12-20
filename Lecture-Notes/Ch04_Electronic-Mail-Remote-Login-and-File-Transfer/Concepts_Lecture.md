@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-19
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 2; TCP/IP Protocol Suite, Forouzan, Ch 20, 21, 23
 
@@ -40,10 +40,8 @@
 - [6. Remote Login: TELNET](#6-remote-login-telnet)
   - [6.1 Time-Sharing and Remote Login](#61-time-sharing-and-remote-login)
   - [6.2 Network Virtual Terminal](#62-network-virtual-terminal)
-  - [6.3 Embedding](#63-embedding)
-  - [6.4 Options and Option Negotiation](#64-options-and-option-negotiation)
-  - [6.5 Controlling a Remote Program](#65-controlling-a-remote-program)
-  - [6.6 Modes of Operation and the Security Issue](#66-modes-of-operation-and-the-security-issue)
+  - [6.3 Embedding and Option Negotiation](#63-embedding-and-option-negotiation)
+  - [6.4 Controlling the Remote Program, Modes of Operation, and Security](#64-controlling-the-remote-program-modes-of-operation-and-security)
 - [7. SSH](#7-ssh)
 - [8. FTP](#8-ftp)
   - [8.1 Control and Data Connections](#81-control-and-data-connections)
@@ -547,11 +545,9 @@ The protocols discussed in this chapter provide no security by themselves. E-mai
 
 ### 6.1 Time-Sharing and Remote Login
 
-When TELNET was designed, most operating systems, such as UNIX, operated in a **time-sharing** environment. In such an environment a large computer supports multiple users, and the interaction between a user and the computer occurs through a terminal (or terminal emulator) consisting of a keyboard, monitor, and mouse. All processing is done by the central computer; when a user types a character, it is usually sent to the computer and echoed to the monitor. Each user has the illusion of a dedicated computer. In a time-sharing environment each authorized user has an identification and a password and **logs in** to the system with a user ID or login name.
+When TELNET was designed, most operating systems, such as UNIX, operated in a **time-sharing** environment, in which a large computer supports multiple users. Users interact with the computer through terminals and **log in** to the system with an identification and a password. In **local login**, the operating system interprets the keystrokes received by the terminal driver and assigns special meanings to special characters, such as Ctrl+c (abort) in UNIX. In **remote login**, the question arises of whether the client or the server should interpret these special characters.
 
-**Local login.** When a user logs in to a local time-sharing system, the keystrokes typed at a terminal or terminal emulator are accepted by the terminal driver, which passes the characters to the operating system; the operating system interprets the combination of characters and invokes the desired application program or utility. The operating system may assign special meanings to special characters; in UNIX, for example, Ctrl+z means suspend and Ctrl+c means abort. In local login this causes no problem because the terminal emulator and the terminal driver know the exact meaning of each character combination, but in remote login the question arises of whether the client or the server should interpret special characters.
-
-**Remote login.** When a user wants to access an application program or utility on a remote machine, the TELNET client and server come into use. The keystrokes go to the terminal driver, but the local operating system does not interpret them; it passes them to the TELNET client, which transforms them into a universal character set called the **NVT (Network Virtual Terminal)** character set and delivers them to the local TCP/IP stack. The commands or text in NVT form travel through the Internet to the TCP/IP stack of the remote machine, are delivered to the operating system, and are passed to the TELNET server, which changes them into characters the remote computer understands. The characters cannot be passed directly to the remote operating system, however, because it is designed to receive characters from a terminal driver, not from a TELNET server. The solution is a piece of software called a **pseudoterminal driver**, which pretends that the characters are coming from a terminal; the operating system then passes them to the appropriate application program.
+In remote login, the local operating system does not interpret the characters the user types; it passes them to the TELNET client. The TELNET client transforms them into a universal character set called the **NVT (Network Virtual Terminal)** character set and sends them to the TCP/IP stack, and the TELNET server on the remote machine changes the NVT characters into characters the remote computer understands. Because the remote operating system is designed to receive characters from a terminal driver, they are passed to the application program through a **pseudoterminal driver**, which pretends that the characters are coming from a terminal (Figure 7).
 
 ```mermaid
 flowchart LR
@@ -570,40 +566,15 @@ flowchart LR
 
 ### 6.2 Network Virtual Terminal
 
-Accessing a remote computer is complex because every computer and operating system accepts special combinations of characters as tokens. The end-of-file token, for example, is Ctrl+z in DOS and Ctrl+d in UNIX. Because systems are heterogeneous, accessing any remote computer in the world would require knowing what type of computer it is and installing its specific terminal emulator. TELNET solves this problem by defining a universal interface, the **NVT character set**. The TELNET client translates characters (data or commands) from the local terminal into NVT form and delivers them to the network, and the TELNET server translates data and commands from NVT form into the form acceptable to the remote computer.
+Every computer and operating system accepts special combinations of characters as tokens. The end-of-file token, for example, is Ctrl+z in DOS and Ctrl+d in UNIX. Left as is, accessing each remote computer would require installing its specific terminal emulator, so TELNET defines a universal interface, the **NVT character set**.
 
 > **Definition:** The **network virtual terminal (NVT)** is the universal character set defined by TELNET; the client and server each translate between their local character set and the NVT, making remote login possible between different systems.
 
-NVT uses two sets of characters, one for data and one for control, both 8-bit bytes. For data, NVT uses **NVT ASCII**, an 8-bit character set whose seven lowest-order bits are the same as US ASCII and whose highest-order bit is 0. It is possible to send 8-bit ASCII with the highest bit set to 0 or 1, but this must first be agreed upon by the client and server through option negotiation. To send control characters between computers, NVT uses an 8-bit character set in which the highest-order bit is 1.
+NVT uses two sets of characters, one for data and one for control, both 8-bit bytes. For data, **NVT ASCII** has the same seven lowest-order bits as US ASCII and a highest-order bit of 0, while control characters have a highest-order bit of 1. The control characters include IAC (255), WILL (251), WONT (252), DO (253), DONT (254), erase character EC (247), and interrupt process IP (244).
 
-| Character | Decimal | Binary | Meaning |
-|:-----|:-----|:-----|:-----|
-| EOF | 236 | 11101100 | End of file |
-| EOR | 239 | 11101111 | End of record |
-| SE | 240 | 11110000 | Suboption end |
-| NOP | 241 | 11110001 | No operation |
-| DM | 242 | 11110010 | Data mark |
-| BRK | 243 | 11110011 | Break |
-| IP | 244 | 11110100 | Interrupt process |
-| AO | 245 | 11110101 | Abort output |
-| AYT | 246 | 11110110 | Are you there? |
-| EC | 247 | 11110111 | Erase character |
-| EL | 248 | 11111000 | Erase line |
-| GA | 249 | 11111001 | Go ahead |
-| SB | 250 | 11111010 | Suboption begin |
-| WILL | 251 | 11111011 | Agreement to enable an option |
-| WONT | 252 | 11111100 | Refusal to enable an option |
-| DO | 253 | 11111101 | Approval of an option request |
-| DONT | 254 | 11111110 | Denial of an option request |
-| IAC | 255 | 11111111 | Interpret the next character as control |
+### 6.3 Embedding and Option Negotiation
 
-*Table 9. NVT control characters*
-
-### 6.3 Embedding
-
-TELNET uses only one TCP connection. The server uses the well-known **port 23** and the client an ephemeral port. Because the same connection carries both data and control characters, TELNET **embeds** the control characters in the data stream. To distinguish data from control characters, each sequence of control characters is preceded by a special control character called **IAC (interpret as control)**.
-
-Suppose a user wants a remote server to display the contents of file1 with the UNIX command `cat file1`, but mistypes the file name as filea and corrects it with the backspace key.
+TELNET uses only one TCP connection. The server uses the well-known **port 23** and the client an ephemeral port. Because the same connection carries both data and control characters, TELNET **embeds** the control characters in the data stream and precedes each sequence of control characters with **IAC (interpret as control)** to distinguish them from data. For example, if a user typing `cat file1` mistypes filea and corrects it with the backspace key, editing is done at the remote server, so the backspace is translated into IAC EC (erase character) and embedded in the data.
 
 ```text
 Typed            : cat filea<backspace>1
@@ -612,128 +583,33 @@ Sent to server   : c a t   f i l e a IAC EC 1
 
 *Figure 8. An example of embedding control characters in data*
 
-In the default implementation of TELNET the user cannot edit locally; editing is done at the remote server. The backspace is therefore translated into the two remote characters IAC EC (erase character), which are embedded in the data and sent to the server.
+TELNET lets the client and server negotiate **options** such as echo and terminal type before or during the use of the service. **Option negotiation** uses the four control characters WILL, WONT, DO, and DONT, and options are enabled and disabled by an **offer** or a **request**.
 
-### 6.4 Options and Option Negotiation
+- **Offer to enable:** When the party that has the right to enable an option sends WILL, the other answers with DO (go ahead) or DONT (do not).
+- **Request to enable:** When a party sends DO to the other, the other answers with WILL (it will) or WONT (it will not).
+- **Offer and request to disable:** When a party offers to disable with WONT, the other must answer with DONT, and when a party requests disabling with DONT, the other must answer with WONT; neither can be refused.
 
-TELNET lets the client and server negotiate **options** before or during the use of the service. Options are extra features available to a user with a more sophisticated terminal; users with simpler terminals use the default features.
-
-| Code | Option | Meaning |
-|:-----|:-----|:-----|
-| 0 | Binary | Interprets every 8-bit character received, except IAC, as binary data. When IAC is received, the next character is interpreted as a command, but if two consecutive IACs are received, the first is discarded and the second interpreted as data |
-| 1 | Echo | The server echoes data received from the client; the user terminal then does not display typed characters itself but waits for those echoed by the server |
-| 3 | Suppress go-ahead | Suppresses the GA (go ahead) character |
-| 5 | Status | Asks for the status of the options enabled at the server |
-| 6 | Timing mark | Issues a timing mark indicating that all previously received data have been processed |
-| 24 | Terminal type | The client sends its terminal type |
-| 32 | Terminal speed | The client sends its terminal speed |
-| 34 | Line mode | The client switches to line mode |
-
-*Table 10. Main TELNET options*
-
-Using an option first requires **option negotiation** between the client and the server, for which four control characters are used.
-
-| Character | Code | Meaning 1 | Meaning 2 | Meaning 3 |
-|:-----|:-----|:-----|:-----|:-----|
-| WILL | 251 | Offering to enable | Accepting to enable | - |
-| WONT | 252 | Rejecting to enable | Offering to disable | Accepting to disable |
-| DO | 253 | Approving to enable | Requesting to enable | - |
-| DONT | 254 | Disapproving to enable | Approving to disable | Requesting to disable |
-
-*Table 11. NVT characters for option negotiation*
-
-Some options can be enabled only by the server, some only by the client, and some by both. An option is enabled or disabled through an **offer** or a **request**.
-
-- **Offer to enable:** The party that has the right to enable an option sends WILL, asking whether it should enable the option, and the other party answers with DO, meaning go ahead, or DONT, meaning do not.
-- **Request to enable:** A party sends DO to ask the other to enable an option, and the other answers with WILL, meaning it will, or WONT, meaning it will not.
-- **Offer to disable:** A party sends WONT to say it will no longer use an enabled option, and the other must answer with DONT, meaning stop using it; this offer cannot be refused.
-- **Request to disable:** A party sends DONT to ask the other to disable an option, and the other must answer with WONT, meaning it will no longer use it; this request cannot be refused.
-
-**Example 20.1.** The client wants the server to echo each character sent to it, so that a character typed at the keyboard goes to the server and is sent back to the user's screen before being processed. The echo option is enabled by the server, because it is the server that sends the characters back to the user terminal, so the client requests it with DO. The request consists of three characters: IAC, DO, and ECHO. The server accepts the request, enables the option, and informs the client with the three characters IAC, WILL, and ECHO.
+**Example 20.1.** The client wants the server to echo each character sent to it. The echo option is enabled by the server, because it is the server that sends the characters back to the user terminal, so the client requests it with the three characters IAC, DO, and ECHO, and the server accepts with IAC, WILL, and ECHO.
 
 ```mermaid
 sequenceDiagram
     participant C as Client
     participant S as Server
-    C->>S: IAC DO ECHO (do enable the echo option)
+    C->>S: IAC DO ECHO (enable the echo option)
     S->>C: IAC WILL ECHO (I will enable the echo option)
 ```
 
 *Figure 9. Example 20.1: negotiating the echo option*
 
-TELNET's option negotiation is **symmetric**, giving the client and server equal opportunity. At the beginning of a connection both sides are assumed to use a default TELNET implementation with no options enabled, and either side that wants an option enabled can offer or request it. The other side may disapprove the offer or reject the request if it cannot or does not want to use the option. This allows TELNET to be extended: a party with a more sophisticated TELNET can offer or request new options, which are enabled if the other party also supports them and rejected otherwise.
+Option negotiation is **symmetric**: both sides start from a default implementation with no options enabled, either side can offer or request an option, and the option is rejected if the other side does not support it. This allows TELNET to be extended.
 
-**Suboption negotiation.** Some options, such as terminal type or speed, require additional information, so a string or a number must be sent along; the suboption characters SB (250, suboption begin) and SE (240, suboption end) are used for this. For example, the client sets its terminal type as follows.
+### 6.4 Controlling the Remote Program, Modes of Operation, and Security
 
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant S as Server
-    C->>S: IAC WILL Terminal-type (I will enable the terminal option)
-    S->>C: IAC DO Terminal-type (do enable the terminal option)
-    C->>S: IAC SB Terminal-type 'V' 'T' IAC SE (set the terminal type to VT)
-```
+When a program runs on a remote computer, key combinations the user types, such as Ctrl+c, are translated into control characters such as IP (interrupt process), AO (abort output), AYT (are you there), EC (erase character), and EL (erase line) and sent to the server. If the remote program is stuck in an infinite loop and does not read its input, the server's TCP advertises a window size of 0, so IAC IP is blocked like ordinary data. TELNET therefore uses **out-of-band signaling**: it appends a **DM (data mark)** to the control string and sends it in an **urgent TCP segment** (urgent data in Chapter 8) whose urgent pointer points to the DM. The receiver discards the data preceding the control characters, processes the control characters, and returns to normal processing when it reaches the DM; the DM thus resynchronizes the two ends.
 
-*Figure 10. Setting the terminal type with suboption negotiation*
+TELNET implementations operate in one of three modes. The **default mode** is half-duplex: the client echoes, sends one line, and waits for the server's GA (go ahead), which is inefficient. In **character mode** the server echoes, and each character needs three TCP segments (the character, the server's acknowledgment and echo, and the client's acknowledgment), which creates heavy traffic. To switch to character mode the client sends DO SUPPRESS GO AHEAD and DO ECHO. **Line mode** is full-duplex: the client edits lines and sends them one after another without GA.
 
-### 6.5 Controlling a Remote Program
-
-When an application program runs locally, special characters are used to interrupt it (for example, Ctrl+c) or to erase the last character typed (for example, the Delete or Backspace key). When the program runs on a remote computer, these control characters must be sent to the remote machine, so the same key combinations typed by the user are changed into special characters and sent to the server.
-
-- **IP (interrupt process, 244):** Locally, a program that has gone into an infinite loop can be interrupted with Ctrl+c, and the operating system calls a function that aborts it. If the program runs on a remote machine, the operating system of the remote machine must call that function, so TELNET defines the IP control character, which is interpreted as the command for invoking the interrupting function on the remote machine. When the user types Ctrl+c, the TELNET client sends IAC IP to the server.
-- **AO (abort output, 245):** Like IP, but it lets the process continue without creating output; useful, for example, when the exit status is wanted but not the output.
-- **AYT (are you there?, 246):** Determines whether the remote machine is still up and running, especially after a long silence from the server; the server usually responds with an audible or visual signal.
-- **EC (erase character, 247):** Erases the last character typed at the remote machine.
-- **EL (erase line, 248):** Erases the current line at the remote host.
-
-**Out-of-band signaling.** Suppose an application program at the server has gone into an infinite loop and accepts no more input. Because the program does not read data from the buffer, TCP at the server finds the buffer full and sends a segment specifying a window size of zero for the client; that is, TCP at the server accepts no more regular traffic. An IAC IP sent by the user would then be blocked in the buffer like ordinary data. To remedy this, the client must send an **urgent TCP segment** to the server; an urgent segment overrides the regular flow-control mechanism and is accepted (urgent data in Chapter 8). The TELNET process embeds the control sequence to be sent out of band in the data stream, inserts a special character called a **DM (data mark)**, and creates a TCP segment with the urgent bit set and the urgent pointer pointing to the DM character. The receiving process reads the data, discards any data preceding the control characters (for example, IAC and IP), and handles the remaining data normally once it reaches the DM character. The DM is thus a synchronization character that switches the receiving process from urgent mode back to normal mode and resynchronizes the two ends.
-
-```text
-               Discarded            Kept
-At the server: | Data | IAC IP DM | Data |
-                               ^
-                        Urgent pointer
-```
-
-*Figure 11. The DM and the urgent pointer in out-of-band signaling*
-
-**Escape character.** A character typed by the user is normally sent to the server, but sometimes the user wants a character interpreted by the client rather than the server. In this case the user types an **escape character**, normally Ctrl+] (shown as ^]). Ctrl+c, for example, interrupts the application program at the remote site, while Ctrl+] interrupts the client process at the local site and displays the TELNET prompt. Ordinary users do not use TELNET commands directly; they use user-friendly interface commands defined by the operating system, such as open (connect to a remote computer), close (close the connection), display (show the operating parameters), mode (change to line or character mode), set (set the operating parameters), status (display status information), send (send special characters), and quit (exit TELNET), and the interface translates them into the protocol's commands.
-
-### 6.6 Modes of Operation and the Security Issue
-
-Most TELNET implementations operate in one of three modes.
-
-| Mode | Echoing and editing | Unit of transmission | Characteristics |
-|:-----|:-----|:-----|:-----|
-| Default mode | The client echoes | One line | Half-duplex operation: after sending a line, the client waits for GA (go ahead) from the server before accepting a new line; inefficient because the TCP connection is full-duplex, so it is becoming obsolete |
-| Character mode | The server echoes | One character | Three TCP segments per character (character sent, server's acknowledgment and echo, client's acknowledgment) create much traffic, and echoing can be delayed if the transmission time is long (for example, over a satellite connection) |
-| Line mode | The client does line editing (echoing, character and line erasing) | One line | Looks like the default mode but is full-duplex, with lines sent one after another without an intervening GA |
-
-*Table 12. Modes of operation of TELNET*
-
-Example 20.2 shows the operation of the default mode. After the server sends GA, the client sends WILL TERMINAL TYPE and the server answers DO TERMINAL TYPE; after another GA, the client sends WILL TERMINAL SPEED and the server refuses with DONT TERMINAL SPEED. The server then sends "Login:" followed by GA, the client sends the login name, the server sends "Password:" followed by GA, the client sends the password, and after another GA the client sends a command (for example, cp file1 file2). Waiting for GA every time shows the inefficiency of half-duplex operation.
-
-**Example 20.3.** To switch to character mode, the client must request the server to enable the SUPPRESS GO AHEAD and ECHO options.
-
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant S as Server
-    S->>C: GO AHEAD
-    C->>S: DO SUPPRESS GO AHEAD
-    S->>C: WILL SUPPRESS GO AHEAD
-    C->>S: DO ECHO
-    S->>C: WILL ECHO
-    S->>C: Login:
-    C->>S: f
-    S->>C: f (echo)
-    C->>S: o
-    S->>C: o (echo)
-```
-
-*Figure 12. Example 20.3: negotiating character mode and echoing character by character*
-
-**Security issue.** TELNET suffers from security problems. Although it requires a login name and password, this is often not enough: a computer connected to a broadcast LAN can easily eavesdrop with snooper software and capture a login name and the corresponding password. SSH, in the next section, solves this problem.
+**Security issue.** TELNET requires a login name and password, but it sends all data in plaintext, so a computer connected to a broadcast LAN can easily capture a login name and password with snooper software. SSH, in the next section, solves this problem.
 
 ---
 
@@ -756,7 +632,7 @@ flowchart TB
     TRANS --> TCP["TCP (transport layer)"]
 ```
 
-*Figure 13. Components of SSH*
+*Figure 10. Components of SSH*
 
 - **SSH Transport-Layer Protocol (SSH-TRANS):** Because TCP is not a secure transport-layer protocol, SSH first uses SSH-TRANS to create a secure channel on top of TCP. The client and server first establish an insecure connection with TCP and then exchange several security parameters to establish a secure channel on top of it. The services SSH-TRANS provides are (1) privacy, or confidentiality, of the messages exchanged, (2) data integrity, guaranteeing that the messages exchanged between client and server are not changed by an intruder, (3) server authentication, assuring the client that the server is the one it claims to be, and (4) compression of the messages, which improves efficiency and makes attacks more difficult.
 - **SSH Authentication Protocol (SSH-AUTH):** After a secure channel is established and the server is authenticated to the client, SSH calls software that authenticates the client to the server.
@@ -775,7 +651,7 @@ flowchart LR
     SS --> TS["TELNET server"]
 ```
 
-*Figure 14. SSH port forwarding*
+*Figure 11. SSH port forwarding*
 
 **Format of SSH packets.** The textbook describes the packets used by the SSH protocols with the following format.
 
@@ -784,7 +660,7 @@ flowchart LR
                    |<------------------- Encrypted for confidentiality -------------->|
 ```
 
-*Figure 15. SSH packet format as presented by the textbook*
+*Figure 12. SSH packet format as presented by the textbook*
 
 - **Length:** The length of the packet including the type, data, and CRC fields, but not the padding and length fields.
 - **Padding:** One to eight bytes of padding added to make attacks on the security provisions more difficult.
@@ -794,17 +670,19 @@ flowchart LR
 
 > **Note:** **CRC and integrity.** A CRC detects accidental bit errors in transmission, and an attacker who deliberately modifies a message can recompute a matching CRC for the modified message, so a CRC alone cannot prevent tampering by an attacker. The data integrity SSH provides is therefore guaranteed by the cryptographic techniques of SSH-TRANS, which are covered under message integrity in Chapter 26.
 
+> **Supplement:** **The SSH-2 binary packet and key exchange.** Unlike the format in the textbook, a packet of SSH-2, the version used today, consists of the packet length (4 bytes), the padding length (1 byte), the payload, 4-255 bytes of random padding, and a MAC. The four fields before the MAC are encrypted, and the MAC is appended at the end without encryption [2]. The MAC is computed over a packet sequence number that is never sent on the wire and over the packet before encryption, so not only a modified packet but also a replayed or reordered packet fails verification [2]. At the start of the connection a Diffie-Hellman key exchange (Chapter 26, Section 2.9) creates a shared secret, and the server authenticates itself by signing a hash of the exchange with its host key. If the client accepts the host key without verifying it, the protocol is not secure against active attacks [2].
+
 ---
 
 <br>
 
 ## 8. FTP
 
-**FTP (File Transfer Protocol)** is the standard mechanism provided by TCP/IP for copying a file from one host to another. Transferring files between systems seems simple, but some problems must be dealt with first: two systems may use different file name conventions, different ways to represent text and data, and different directory structures. FTP solves these problems in a very simple and elegant approach.
+**FTP (File Transfer Protocol)** is the standard mechanism provided by TCP/IP for copying a file from one host to another. Two systems may use different file name conventions, different ways to represent text and data, and different directory structures, and FTP solves these problems simply.
 
 ### 8.1 Control and Data Connections
 
-FTP differs from other client-server applications in that it establishes two connections between the hosts. One is used for data transfer and the other for control information (commands and responses). Separating commands from data transfer makes FTP more efficient. The control connection uses very simple rules of communication because only a line of command or a line of response is sent at a time, while the data connection needs more complex rules because of the variety of data types transferred. FTP uses the services of TCP and two well-known TCP ports: **port 21** for the control connection and **port 20** for the data connection.
+FTP differs from other client-server applications in that it establishes two connections between the hosts. One is used for data transfer and the other for control information (commands and responses). The control connection uses very simple rules because only a line of command or a line of response is sent at a time, while the data connection needs more complex rules because of the variety of data types transferred. Sending control information over a connection separate from the data in this way is called **out-of-band** control. FTP uses the services of TCP, with **port 21** for the control connection and **port 20** for the data connection.
 
 > **Definition:** The **FTP control connection** is the TCP connection made to port 21 of the server between the control processes of the FTP client and server, which stays open for the whole session and carries commands and responses.
 
@@ -822,110 +700,25 @@ flowchart LR
     CDP <-->|"Data connection (server port 20)"| SDP
 ```
 
-*Figure 16. The basic model of FTP*
+*Figure 13. The basic model of FTP*
 
-The client has three components, the user interface, the client control process, and the client data transfer process, and the server has two, the server control process and the server data transfer process. The control connection is made between the control processes and the data connection between the data transfer processes. The control connection remains connected during the entire interactive FTP session, while the data connection is opened and closed for each file transferred. When a user starts an FTP session, the control connection opens, and while it is open the data connection can be opened and closed many times if several files are transferred.
+The control connection is made between the control processes and the data connection between the data transfer processes. The control connection is made by a passive open of the server on port 21 and an active open of the client from an ephemeral port, and it remains open during the entire interactive FTP session. Because the user types commands and expects responses without significant delay, the service type used by IP for the control connection is minimize delay. The data connection is opened and closed for each file transferred.
 
-**Establishing the control connection.** It is created in the same way as for other application programs, in two steps.
+**Establishing the data connection.** The data connection uses port 20 at the server site but is created differently. Because it is the client that issues the commands for transferring files, (1) the **client** issues a passive open using an ephemeral port, (2) sends this port number to the server with the PORT command, and (3) the server issues an active open using port 20 and the received ephemeral port number. With the PASV command, the server instead issues a passive open on a port it chooses and sends the port number in its response (227), and the client issues an active open to that port.
 
-1. The server issues a passive open on the well-known port 21 and waits for a client.
-2. The client uses an ephemeral port and issues an active open.
-
-The connection remains open during the entire process. Because the control connection is an interactive connection between a person and the server, in which the user types commands and expects responses without significant delay, the service type used by IP is minimize delay.
-
-**Establishing the data connection.** The data connection uses the well-known port 20 at the server site, but it is created differently from what we have seen so far.
-
-1. The **client**, not the server, issues a passive open using an ephemeral port, because it is the client that issues the commands for transferring files.
-2. The client sends this port number to the server using the PORT command.
-3. The server receives the port number and issues an active open using the well-known port 20 and the received ephemeral port number.
-
-```mermaid
-sequenceDiagram
-    participant CC as Client control process
-    participant CD as Client data process
-    participant SC as Server control process
-    participant SD as Server data process
-    Note over CD: 1. Passive open on an ephemeral port
-    CC->>SC: 2. Send the ephemeral port number with PORT (control connection)
-    SD->>CD: 3. Active open from port 20 to the ephemeral port
-```
-
-*Figure 17. Establishing the FTP data connection*
-
-These steps change if the PASV command is used. The client asks the server to choose a port number first; the server does a passive open on that port and sends the port number in its response (227), and the client issues an active open using that port number.
+> **Supplement:** **Firewalls, NAT, and PASV.** With PORT, the server must open a connection toward the client. A packet filter in front of the client, however, can hardly permit incoming connections to arbitrary ports. RFC 1579 therefore recommended that clients use PASV by default, so that the data connection is also opened outward by the client [3]. The same problem arises when the client is behind a NAT (Chapter 12), because an incoming connection has no entry in the NAT translation table and is not forwarded.
 
 ### 8.2 Resolving Heterogeneity
 
-The FTP client and server run on different computers that may use different operating systems, character sets, file structures, and file formats. FTP resolves this heterogeneity with different approaches for the control and data connections.
-
-**Communication over the control connection.** FTP uses the same approach as TELNET or SMTP: the NVT ASCII character set, with communication achieved through commands and responses. Because one command (or response) is sent at a time and each is only one short line, file format and structure need not be considered. Each line is terminated with a two-character (CR and LF) end-of-line token.
-
-**Communication over the data connection.** Before sending a file through the data connection, the client defines over the control connection the **file type**, the **data structure**, and the **transmission mode** of the file to be transferred, thereby resolving the heterogeneity problem.
-
-| Attribute | Value | Description |
-|:-----|:-----|:-----|
-| File type | ASCII file | The default for text files; the sender transforms the file into NVT ASCII and the receiver into its own representation |
-| File type | EBCDIC file | Transferred in EBCDIC if one or both ends use EBCDIC encoding |
-| File type | Image file | The default for binary files; sent as a continuous stream of bits without interpretation or encoding, used for binary files such as compiled programs |
-| Printability (ASCII, EBCDIC) | Nonprint | The default for text files; contains no vertical specifications for printing, so it cannot be printed without further processing; used for files to be stored and processed later |
-| Printability (ASCII, EBCDIC) | TELNET | Contains NVT ASCII vertical characters such as CR, LF, NL, and VT, so the file is printable after transfer |
-| Data structure | File structure (default) | No structure, a continuous stream of bytes |
-| Data structure | Record structure | The file is divided into records; used only with text files |
-| Data structure | Page structure | The file is divided into pages, each with a page number and a page header, which can be stored and accessed randomly or sequentially |
-| Transmission mode | Stream mode (default) | Data are delivered to TCP as a continuous stream of bytes and TCP chops them into segments of appropriate size; with file structure the end of file is the closing of the data connection by the sender, and with record structure each record has a 1-byte EOR and the file ends with a 1-byte EOF |
-| Transmission mode | Block mode | Data are delivered to TCP in blocks, each preceded by a 3-byte header: a 1-byte block descriptor and 2 bytes of block size |
-| Transmission mode | Compressed mode | A big file is compressed, normally with run-length encoding, which replaces consecutive appearances of a data unit by one occurrence and the number of repetitions; usually spaces in text files and null characters in binary files are compressed |
-
-*Table 13. File types, data structures, and transmission modes of the FTP data connection*
+On the control connection FTP, like TELNET and SMTP, exchanges short one-line commands and responses in NVT ASCII, each line ending with CR and LF. Before a file is sent over the data connection, the client solves the heterogeneity problem by defining the **file type** (ASCII, EBCDIC, image), **data structure** (file, record, page), and **transmission mode** (stream, block, compressed) over the control connection. For a text file the sender converts it to NVT ASCII and the receiver back to its own representation, while a binary file such as a compiled program is sent as an image file, a stream of bits without interpretation. In the default stream mode, the sender closing the data connection marks the end of the file.
 
 ### 8.3 Commands and Responses
 
-FTP uses the control connection to establish communication between the client control process and the server control process. Commands go from the client to the server and responses from the server to the client. Commands are in ASCII uppercase and may be followed by arguments. They can roughly be divided into six groups.
-
-| Group | Commands (arguments) | Description |
-|:-----|:-----|:-----|
-| Access | USER (user ID), PASS (password), ACCT (account to be charged), REIN, QUIT, ABOR | User information, password, account information, reinitialize, log out, abort the previous command |
-| File management | CWD (directory), CDUP, DELE (file), LIST (directory), NLST (directory), MKD (directory), PWD, RMD (directory), RNFR (old name), RNTO (new name), SMNT (file system) | Change to another directory, change to the parent directory, delete a file, list subdirectories or files, list without attributes, create a directory, display the current directory, delete a directory, identify a file to rename, rename it, mount a file system |
-| Data formatting | TYPE (A, E, I, N, T), STRU (F, R, P), MODE (S, B, C) | Define the file type, the data structure, and the transmission mode |
-| Port defining | PORT (6-digit identifier), PASV | The client chooses a port, the server chooses a port |
-| File transfer | RETR (file), STOR (file), APPE (file), STOU (file), ALLO (file), REST (file), STAT (file) | Retrieve from server to client, store from client to server, store appending if the file exists, store with a unique name in the directory, allocate storage at the server, position the file marker at a data point, return the file status |
-| Miscellaneous | HELP, NOOP, SITE (commands), SYST | Ask for information about the server, check if the server is alive, specify site-specific commands, ask about the server's operating system |
-
-*Table 14. FTP commands*
-
-Every FTP command generates at least one response. A response has two parts: a three-digit number followed by text. The number defines the code, and the text defines needed parameters or extra explanations. Writing the three digits as xyz, their meanings are as follows.
-
-| Digit | Value | Meaning |
-|:-----|:-----|:-----|
-| First digit | 1yz | Positive preliminary reply: the action has started, and the server will send another reply before accepting another command |
-| First digit | 2yz | Positive completion reply: the action has been completed, and the server will accept another command |
-| First digit | 3yz | Positive intermediate reply: the command has been accepted, but further information is needed |
-| First digit | 4yz | Transient negative completion reply: the action did not take place, but the error is temporary, so the same command can be sent later |
-| First digit | 5yz | Permanent negative completion reply: the command was not accepted and should not be retried |
-| Second digit | x0z, x1z, x2z, x3z, x4z, x5z | Syntax, information, connections, authentication and accounting, unspecified, file system |
-| Third digit | - | Additional information |
-
-*Table 15. Meaning of each digit of FTP response codes*
-
-| Code | Description | Code | Description |
-|:-----|:-----|:-----|:-----|
-| 120 | Service will be ready shortly | 331 | User name OK; password is needed |
-| 125 | Data connection open; data transfer will start shortly | 332 | Need account for logging |
-| 150 | File status is OK; data connection will be open shortly | 350 | The file action is pending; more information needed |
-| 200 | Command OK | 425 | Cannot open data connection |
-| 220 | Service ready | 426 | Connection closed; transfer aborted |
-| 221 | Service closing | 450 | File action not taken; file not available |
-| 225 | Data connection open | 500 | Syntax error; unrecognized command |
-| 226 | Closing data connection | 501 | Syntax error in parameters or arguments |
-| 227 | Entering passive mode; the server sends its IP address and port number | 502 | Command not implemented |
-| 230 | User login OK | 530 | User not logged in |
-| 250 | Request file action OK | 550 | Action is not done; file unavailable |
-
-*Table 16. Main FTP response codes*
+Commands go from the client to the server and responses from the server to the client. Commands are written in uppercase ASCII and may be followed by arguments. There are groups such as access (USER, PASS, QUIT), file management (CWD, LIST, DELE), data formatting (TYPE, STRU, MODE), port defining (PORT, PASV), and file transfer (RETR, STOR). Every command produces at least one response, which consists of a three-digit number followed by text. The first digit gives the outcome: 1 is a positive preliminary reply, 2 positive completion, 3 positive intermediate (more information needed), 4 transient negative (may be retried), and 5 permanent negative.
 
 ### 8.4 Examples of File Transfer
 
-File transfer occurs over the data connection under the control of the commands sent over the control connection. File transfer in FTP means one of three things: copying a file from the server to the client, **retrieving** a file, under the RETR command; copying a file from the client to the server, **storing** a file, under the STOR command; and sending a list of directory or file names from the server to the client under the LIST command. FTP treats a list of directory or file names as a file and sends it over the data connection.
+File transfer in FTP is one of three things: **retrieving** (RETR), copying a file from the server to the client; **storing** (STOR), copying a file from the client to the server; and LIST, sending a list of directory or file names. FTP treats a list as a file and sends it over the data connection.
 
 **Example 21.1.** Retrieving a list of the items in a directory.
 
@@ -949,18 +742,9 @@ sequenceDiagram
     S->>C: 221 (Service closing)
 ```
 
-*Figure 18. Example 21.1: retrieving a directory list with FTP*
+*Figure 14. Example 21.1: retrieving a directory list with FTP*
 
-1. After the control connection to port 21 is created, the FTP server sends the 220 (service ready) response on the control connection.
-2. The client sends the USER command, and the server responds with 331 (user name OK, password required).
-3. The client sends the PASS command, and the server responds with 230 (user login OK).
-4. The client issues a passive open on an ephemeral port for the data connection and sends the PORT command (over the control connection) to give this port number to the server.
-5. The server does not open the connection yet but prepares itself to issue an active open on the data connection between port 20 (server side) and the ephemeral port received from the client, and sends 150 (data connection will open shortly).
-6. The client sends the LIST message.
-7. The server responds with 125 and opens the data connection.
-8. The server sends the list of files or directories (as a file) on the data connection; when the whole list has been sent, it responds with 226 (closing data connection) over the control connection.
-9. The client can now close the control connection with QUIT or send another command to start another activity (and eventually a new data connection). In this example it sends QUIT.
-10. The server responds with 221 (service closing) and closes the control connection.
+Once the control connection is made, the server sends 220 (service ready) and answers USER and PASS with 331 (password needed) and 230 (login OK). When the client issues a passive open on an ephemeral port and announces its number with PORT, the server answers 150. When the client sends LIST, the server answers 125, opens the data connection, sends the list, and then sends 226 (closing data connection) over the control connection. When the client sends QUIT, the server answers 221 and closes the control connection.
 
 **Example 21.2.** The following is the output of an actual FTP session that parallels Example 21.1. This session uses passive mode instead of PORT.
 
@@ -986,15 +770,13 @@ ftp> quit
 221 Goodbye.
 ```
 
-Of the six numbers in parentheses in the 227 response, the first four (153.18.17.11) are the IP address of the server, and the last two are the high-order and low-order bytes of the port number chosen by the server. The server port for the data connection is therefore 238 × 256 + 169 = 61097.
-
-**Example 21.3.** To store an image file, after USER, PASS, and PORT the client defines the file type and data structure with the TYPE command (for example, TYPE EBCDIC) and the STRU command (for example, STRU R), receiving 200 (command OK) for each, and then sends the STOR command. When the server opens the data connection and responds with 250, the client sends the file over the data connection, and closing the data connection after the whole file is sent means end of file. The server sends 226 on the control connection.
+Of the six numbers in parentheses in the 227 response, the first four (153.18.17.11) are the server's IP address and the last two are the high-order and low-order bytes of the port number chosen by the server. The server port for the data connection is therefore 238 × 256 + 169 = 61097.
 
 ### 8.5 Anonymous FTP and Security
 
-To use FTP, a user needs an account (user name) and a password on the remote server. Some sites, however, have files available for public access, and a user can access them without an account or password by using anonymous as the user name and guest as the password. This is **anonymous FTP**. Access by anonymous users is very limited; most sites allow copying some files but not navigating through the directories.
+Accessing a public collection of files without an account, using the user name anonymous and the password guest, is called **anonymous FTP**, and usually only copying some files is allowed.
 
-FTP was designed when security was not a big issue. Although FTP requires a password, the password is sent in **plaintext**, so it can be intercepted and used by an attacker, and the data connection also transfers data in plaintext, which is insecure. To make FTP secure, SSL (Chapter 26) can be added between the FTP application layer and the TCP layer, in which case FTP is called SSL-FTP. Another way to transfer files over a secure channel is the independent protocol **sftp** (secure file transfer protocol). sftp is a UNIX program that is part of SSH: once SSH has established a secure connection between an SSH client and server, one of the application programs that can use (multiplex) this connection is sftp. sftp thus belongs to the application component of SSH and is an interactive program that works like FTP.
+FTP was designed when security was not a big issue, so it sends both passwords and data in **plaintext**. There are two ways to secure it. The first is **FTPS**, which adds TLS (Chapter 26) between the FTP application layer and TCP. According to RFC 4217, the client requests TLS with the AUTH TLS command on the control connection and has the data connection protected by TLS as well with the PROT P command [4]. SSL, the predecessor of TLS, has been deprecated in all versions up to 3.0 and must not be used [5]. The second is **sftp** (secure file transfer protocol), an independent protocol. sftp is one of the applications that multiplex the secure connection established by SSH, an interactive program that works like FTP.
 
 ---
 
@@ -1010,7 +792,7 @@ TFTP is so simple that it fits into the read-only memory (ROM) of a diskless wor
 
 ### 9.1 Messages
 
-There are five types of TFTP messages, RRQ, WRQ, DATA, ACK, and ERROR, all of which begin with a 2-byte operation code (OpCode).
+There are five types of TFTP messages, RRQ (read request), WRQ (write request), DATA, ACK, and ERROR, and the first field of every message is a 2-byte operation code (OpCode).
 
 ```text
 RRQ   : | OpCode = 1 (2 bytes) | File name (variable) | All 0s (1 byte) | Mode (variable) | All 0s (1 byte) |
@@ -1020,82 +802,22 @@ ACK   : | OpCode = 4 (2 bytes) | Block number (2 bytes) |
 ERROR : | OpCode = 5 (2 bytes) | Error number (2 bytes) | Error data (variable) | All 0s (1 byte) |
 ```
 
-*Figure 19. Formats of TFTP messages*
+*Figure 15. Formats of TFTP messages*
 
-- **RRQ (read request):** Used by the client to establish a connection for reading data from the server. The file name is a variable-length string encoded in ASCII whose end is signaled by a 1-byte field of 0s. The mode is another variable-length string terminated by a 1-byte field of 0s, and it is either "netascii" (an ASCII file) or "octet" (a binary file). The file name and mode can be in uppercase, lowercase, or a combination.
-- **WRQ (write request):** Used by the client to establish a connection for writing data to the server. The format is the same as RRQ except that the OpCode is 2.
-- **DATA:** Used by the client or the server to send blocks of data. The block number is a 2-byte field the sender uses for sequencing; all blocks are numbered sequentially starting with 1, and the block number is needed for acknowledgment. The data field must be exactly 512 bytes in all DATA messages except the last block, which must be between 0 and 511 bytes. A non-512-byte block signals that the sender has sent all the data, that is, it is the end-of-file indicator. If the data in the file happen to be an exact multiple of 512 bytes, the sender must send one extra block of zero bytes to show the end of transmission. Data can be transferred in NVT ASCII (netascii) or binary octet (octet).
-- **ACK (acknowledge):** Used by the client or the server to acknowledge receipt of a data block; it is only 4 bytes long, and the block number field contains the number of the block received. An ACK can also be a response to a WRQ, sent by the server to indicate that it is ready to receive data, in which case the block number is 0.
-- **ERROR:** Used by the client or the server when a connection cannot be established or there is a problem during data transmission. It can be a negative response to an RRQ or WRQ and can also be used when the next block cannot be transferred during the data transfer phase. It is not used to declare a damaged or duplicated message; those problems are resolved by the error-control mechanisms of Section 9.3. The error number defines the type of error, and the error data are textual error information terminated by a 1-byte field of 0s.
-
-| Message | OpCode | Use |
-|:-----|:-----|:-----|
-| RRQ | 1 | Request for a read (copy from server to client) connection |
-| WRQ | 2 | Request for a write (copy from client to server) connection |
-| DATA | 3 | A numbered data block (512 bytes except the last) |
-| ACK | 4 | Acknowledges the number of the block received (0 in response to a WRQ) |
-| ERROR | 5 | Reports that a connection is impossible or a transfer problem |
-
-*Table 17. TFTP messages*
-
-| Number | Meaning | Number | Meaning |
-|:-----|:-----|:-----|:-----|
-| 0 | Not defined | 4 | Illegal operation |
-| 1 | File not found | 5 | Unknown port number |
-| 2 | Access violation | 6 | File already exists |
-| 3 | Disk full or quota exceeded | 7 | No such user |
-
-*Table 18. TFTP error numbers*
+- **RRQ and WRQ:** Used by the client to establish a connection for reading or writing; they carry a zero-terminated file name and mode ("netascii" or "octet").
+- **DATA:** Carries a data block numbered sequentially from 1. Every block except the last is exactly 512 bytes, and a block that is not 512 bytes (0-511 bytes) signals the end of the file. If the file is an exact multiple of 512 bytes, one extra 0-byte block is sent to signal the end.
+- **ACK:** Acknowledges a block by carrying its number. As a response to a WRQ, the block number is 0.
+- **ERROR:** Sent with an error number and description when a connection cannot be established or a problem occurs during transmission. Damaged or duplicate messages are handled not by ERROR but by the error control of Section 9.3.
 
 ### 9.2 Connection and Data Transfer
 
-TFTP uses UDP services. Because UDP has no connection establishment or termination, each block of data is encapsulated in an independent user datagram. TFTP, however, must transfer the blocks belonging to the same file as one connection rather than independently. TFTP therefore uses the RRQ, WRQ, ACK, and ERROR messages to establish a connection and a DATA message carrying a block of fewer than 512 bytes (0-511) to terminate it.
-
-**Connection establishment.** Establishing a connection for reading differs from establishing one for writing.
-
-- **Reading:** The client sends an RRQ message containing the file name and transmission mode. If the server can transfer the file, it responds positively with a DATA message containing the first block (block number 1); if there is a problem, such as difficulty opening the file or a permission restriction, it responds negatively with an ERROR message.
-- **Writing:** The client sends a WRQ message containing the file name and transmission mode. If the server can accept a copy of the file, it responds positively with an ACK using 0 as the block number; if there is a problem, it responds negatively with an ERROR message. After receiving this acknowledgment, the client sends the first data block with block number 1.
-
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant S as Server
-    Note over C,S: (a) Connection for reading
-    C->>S: RRQ (ASCII, file1)
-    alt Transfer possible
-        S->>C: DATA block 1 (first block of data)
-    else Problem
-        S->>C: ERROR (error data)
-    end
-    Note over C,S: (b) Connection for writing
-    C->>S: WRQ (ASCII, file1)
-    alt Can accept
-        S->>C: ACK block 0
-    else Problem
-        S->>C: ERROR (error data)
-    end
-```
-
-*Figure 20. TFTP connection establishment*
-
-**Connection termination.** After the entire file is transferred, the connection must be terminated, but TFTP has no special message for termination. Termination is accomplished by sending the last block of data, which is smaller than 512 bytes.
-
-**Data transfer.** The data transfer phase occurs between connection establishment and termination. The file is divided into blocks of data, each except the last exactly 512 bytes, and the last between 0 and 511 bytes.
+UDP has no connection establishment or termination, but TFTP must bind the blocks of one file into one connection. For reading, the server answers the client's RRQ positively with a DATA message of block number 1; for writing, it answers the client's WRQ with an ACK of block number 0; if there is a problem, it answers negatively with ERROR. There is no special message for termination; sending the last block, smaller than 512 bytes, terminates the connection.
 
 ### 9.3 Flow Control and Error Control
 
-UDP has no flow- or error-control mechanism, so TFTP must create its own to transfer a file made of continuous blocks of data.
+UDP has no flow control or error control, so TFTP builds its own. **Flow control** is the **stop-and-wait** protocol of Chapter 7, which sends one block and waits for its ACK before sending the next. **Error control** is **symmetric**: the sender uses a timeout for data messages and the receiver for acknowledgment messages. There is no negative acknowledgment. A damaged block is detected by the receiver through the UDP checksum (Chapter 6) and discarded, and, like a lost block, it is resent by the sender after the timeout. A lost acknowledgment is recovered by the receiver retransmitting it if its timer expires first, and otherwise by the sender retransmitting the data. A duplicate block is detected by its block number and discarded.
 
-**Flow control.** TFTP sends a block of data with a DATA message and waits for an ACK message. If the sender receives the acknowledgment before the timeout, it sends the next block. Flow control is thus achieved by numbering the data blocks and waiting for an ACK before sending the next block. This is the **stop-and-wait** protocol of Chapter 7. To retrieve (read) a file, the client sends an RRQ and the server sends the first block with block number 1; to store (write) a file, the client sends a WRQ, the server responds with an ACK numbered 0, and the client then sends the first block with block number 1.
-
-**Error control.** TFTP's error control differs from that of other protocols in that it is **symmetric**: both sender and receiver use timeouts. The sender uses a timeout for data messages and the receiver a timeout for acknowledgment messages. If a data message is lost, the sender retransmits it after the timeout; if an acknowledgment is lost, the receiver retransmits it after the timeout. Error control is needed in four situations.
-
-- **Damaged message:** There is no negative acknowledgment. If a block of data is damaged, the receiver detects it and discards the block; the sender waits for the acknowledgment, does not receive it within the timeout, and sends the block again. There is no checksum field in the TFTP DATA message, so the only way the receiver can detect data corruption is through the checksum of the UDP user datagram (Chapter 6).
-- **Lost message:** If a block is lost, it never reaches the receiver and no acknowledgment is sent; the sender resends the block after the timeout.
-- **Lost acknowledgment:** If the receiver's timer expires before the sender's, the receiver retransmits the acknowledgment; otherwise the sender retransmits the data.
-- **Duplicate message:** The receiver detects duplication through the block number and simply discards the duplicate block.
-
-**Sorcerer's apprentice bug.** Although TFTP's flow and error control are symmetric, this can lead to a problem. Named for the cartoon character who inadvertently conjures up a mop that continuously replicates itself, it happens when the ACK for a packet is not lost but **delayed**. In that case every succeeding block is sent twice and every succeeding acknowledgment is received twice.
+**Sorcerer's apprentice bug.** Because flow and error control are symmetric, when the ACK for a packet is **delayed** rather than lost, every subsequent block is sent twice and every acknowledgment arrives twice. It is named after the cartoon character who conjured up a mop that kept duplicating itself.
 
 ```mermaid
 sequenceDiagram
@@ -1117,7 +839,7 @@ sequenceDiagram
     R->>S: ack 7
 ```
 
-*Figure 21. The sorcerer's apprentice bug*
+*Figure 16. The sorcerer's apprentice bug*
 
 If the acknowledgment for the fifth block is delayed, the sender retransmits the fifth block after the timeout, and the receiver acknowledges it again. The sender receives two acknowledgments for the fifth block and therefore sends the sixth block twice; the receiver receives the sixth block twice and sends two acknowledgments, so the seventh block is also sent twice, and so on.
 
@@ -1145,48 +867,15 @@ sequenceDiagram
     C->>S: ACK 4
 ```
 
-*Figure 22. Retrieving a 2,000-byte file with TFTP*
+*Figure 17. Retrieving a 2,000-byte file with TFTP*
 
 The client sends an RRQ, and the server sends the first block carrying the first 512 bytes, which is received intact and acknowledged; these two messages are the connection establishment. The second block is lost, and the server retransmits it after the timeout. The third block is received intact, but its acknowledgment is lost, so the receiver (the client) retransmits the acknowledgment after the timeout. The last block, carrying the remaining 464 bytes, arrives damaged, so the client discards it, and the server retransmits it after the timeout. Because this block carries fewer than 512 bytes, it is considered the connection termination.
 
 ### 9.4 UDP Ports and Applications
 
-When a process uses UDP, the server normally issues a passive open on the well-known port and the client an active open on an ephemeral port, and the two then communicate using these two ports. TFTP follows a different set of steps. Communication between a TFTP client and server can be lengthy (seconds or even minutes), so if a TFTP server used the well-known port 69 to communicate with one client, no other clients could use the service during that time. The solution is to use the well-known port only for the initial connection and ephemeral ports for the remaining communication.
+TFTP communication can last from a few seconds to a few minutes, so if the server kept communicating with one client on the well-known port 69, other clients could not use the service. So when a client sends an RRQ or WRQ from an ephemeral port (e.g., 50032) to port 69, the server answers from a new ephemeral port (e.g., 62000) to the client's ephemeral port, and the rest of the communication uses the two ephemeral ports. Port 69 is used only for the first connection.
 
-1. The server passively opens the connection using the well-known port 69.
-2. A client actively opens a connection using an ephemeral port (for example, 50032) as the source port and the well-known port 69 as the destination port, through an RRQ or WRQ message.
-3. The server actively opens a connection using a new ephemeral port (for example, 62000) as the source port and the ephemeral port received from the client as the destination port, and sends the DATA, ACK, or ERROR message using these ports. This frees the well-known port 69 for other clients. When the client receives the first message from the server, it uses its own ephemeral port and the ephemeral port sent by the server for the rest of the communication.
-
-```mermaid
-sequenceDiagram
-    participant C as Client (port 50032)
-    participant S69 as Server port 69
-    participant S2 as Server port 62000
-    Note over S69: Passive open
-    C->>S69: RRQ or WRQ (50032 → 69)
-    S2->>C: DATA, ACK, or ERROR (62000 → 50032)
-    C->>S2: Rest of the communication (50032 → 62000)
-```
-
-*Figure 23. UDP port numbers used by TFTP*
-
-**Options.** An extension to TFTP that appends options to the RRQ and WRQ messages has been proposed. The options are mainly used to negotiate the size of the block and possibly the initial sequence number. Without options the block size is 512 bytes except for the last block, but negotiation can set any size as long as the message can be encapsulated in a UDP user datagram. A new message, OACK (option acknowledgment), which lets the other party accept or reject the options, has also been proposed.
-
-**Security.** TFTP has no provision for security, such as user identification or a password. Minimal security is therefore achieved by limiting TFTP access to noncritical files or by implementing security in the router close to a TFTP server so that only certain hosts can access it.
-
-**Applications.** TFTP is very useful for basic file transfer where security is not a big issue, and it can be used to initialize devices such as bridges and routers. Its main application is in conjunction with DHCP (Chapter 12). TFTP requires only a small amount of memory and uses only the services of UDP and IP, so it can easily be put in ROM. When a station is powered on, it uses its DHCP client to get the name of the configuration file from the DHCP server, and then passes the name to its TFTP client to get the contents of the configuration file from the TFTP server.
-
-| Aspect | FTP | TFTP |
-|:-----|:-----|:-----|
-| Transport protocol | TCP | UDP |
-| Well-known ports | 21 (control), 20 (data) | 69 (initial connection) |
-| Connections | Two: control and data | One logical connection formed by exchanging messages |
-| Authentication | User name and password (plaintext), anonymous FTP | None |
-| Functions | Directory navigation, file management, choice of type, structure, and mode | Reading and writing files only |
-| Reliability | Provided by TCP | Implemented directly with stop-and-wait and symmetric timeouts |
-| Typical use | General file transfer | Booting diskless devices, retrieving configuration files with DHCP |
-
-*Table 19. Comparison of FTP and TFTP*
+TFTP has no security provisions such as user identification or passwords, so access is limited to noncritical files or the server is made accessible only to certain hosts. TFTP needs little memory and uses only the services of UDP and IP, so it fits easily into ROM, and its main application is to work with DHCP (Chapter 12). When a station is turned on, it obtains the name of a configuration file from a DHCP server and retrieves the file with TFTP.
 
 ---
 
@@ -1286,3 +975,6 @@ sequenceDiagram
 
 1. A. Melnikov, Ed., and B. Leiba, Ed., "Internet Message Access Protocol (IMAP) - Version 4rev2," RFC 9051, Aug. 2021. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9051
 2. T. Ylonen and C. Lonvick, Ed., "The Secure Shell (SSH) Transport Layer Protocol," RFC 4253, Jan. 2006. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4253
+3. S. Bellovin, "Firewall-Friendly FTP," RFC 1579, Feb. 1994. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1579
+4. P. Ford-Hutchinson, "Securing FTP with TLS," RFC 4217, Oct. 2005. [Online]. Available: https://www.rfc-editor.org/rfc/rfc4217
+5. R. Barnes, M. Thomson, A. Pironti, and A. Langley, "Deprecating Secure Sockets Layer Version 3.0," RFC 7568, Jun. 2015. [Online]. Available: https://www.rfc-editor.org/rfc/rfc7568

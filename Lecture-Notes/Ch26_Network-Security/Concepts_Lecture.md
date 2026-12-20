@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 8; TCP/IP Protocol Suite, Forouzan, Ch 29, 30
 
@@ -59,6 +59,7 @@
 - [10. Wireless LAN Security](#10-wireless-lan-security)
   - [10.1 WEP](#101-wep)
   - [10.2 IEEE 802.11i](#102-ieee-80211i)
+  - [10.3 WPA3](#103-wpa3)
 - [11. Firewalls and Intrusion Detection Systems](#11-firewalls-and-intrusion-detection-systems)
   - [11.1 Firewalls](#111-firewalls)
   - [11.2 Traditional Packet Filters](#112-traditional-packet-filters)
@@ -191,7 +192,7 @@ This block cipher breaks a message into 3-bit blocks and encrypts each according
 
 A full-table block cipher with predetermined mappings between all inputs and outputs is, however, hard to implement. With $`k = 64`$, Alice and Bob would need to keep a table with $`2^{64}`$ input values and regenerate it every time they changed keys. Block ciphers therefore typically use functions that simulate randomly permuted tables. For example, a 64-bit block is broken into 8 chunks of 8 bits, each chunk is processed by an 8-bit to 8-bit table of manageable size ($`T_1, \ldots, T_8`$), the 8 output chunks are reassembled into a 64-bit block, and the positions of the 64 bits are scrambled. This output is fed back to the input, and after $`n`$ such rounds a 64-bit ciphertext block results. The purpose of the rounds is to make each input bit affect most of the final output bits (with only one round, an input bit would affect only 8 of the 64 output bits). The key of this block cipher is the eight permutation tables (assuming the scramble function is public).
 
-Popular block ciphers today include DES (Data Encryption Standard), 3DES, and AES (Advanced Encryption Standard). All of them use similar (more complicated and cipher-specific) functions rather than predetermined tables, and their keys are bit strings. DES uses 64-bit blocks and a 56-bit key, and AES uses 128-bit blocks and keys of 128, 192, or 256 bits. The key of an algorithm determines the mappings and permutations of its internal mini-tables. A brute-force attack on these ciphers tries decrypting with every key, and with a key length of $`n`$ there are $`2^n`$ possible keys. According to the NIST estimate cited by the textbook, a machine that could crack 56-bit DES in one second (that is, try all $`2^{56}`$ keys in one second) would take approximately 149 trillion years to crack a 128-bit AES key.
+The representative block ciphers given by the textbook are DES (Data Encryption Standard), 3DES, and AES (Advanced Encryption Standard). All of them use similar (more complicated and cipher-specific) functions rather than predetermined tables, and their keys are bit strings. DES uses 64-bit blocks and a 56-bit key, and AES uses 128-bit blocks and keys of 128, 192, or 256 bits. The key of an algorithm determines the mappings and permutations of its internal mini-tables. A brute-force attack on these ciphers tries decrypting with every key, and with a key length of $`n`$ there are $`2^n`$ possible keys. According to the NIST estimate cited by the textbook, a machine that could crack 56-bit DES in one second (that is, try all $`2^{56}`$ keys in one second) would take approximately 149 trillion years to crack a 128-bit AES key. Of the three, however, only AES may be newly used today. The 2019 NIST guidance accepts AES with all three key lengths, but it disallows encryption with two-key 3DES (TDEA) and allowed encryption with three-key 3DES only through the end of 2023, after which it is disallowed. DES with its 56-bit key is not even among the approved algorithms that the guidance covers [1].
 
 Forouzan describes the components from which such functions are built. A **P-box** (permutation box) transposes bits just as a transposition cipher transposes characters, and it may keep, expand, or compress the number of bits. An **S-box** (substitution box) is a miniature substitution cipher for bits whose numbers of inputs and outputs may differ. An exclusive-or operation combines an $`n`$-bit piece of data with an $`n`$-bit key and is normally the only unit where the key is applied. Circular shifts, swaps (circular shifts by half the word length), and split and combine operations rearrange the bits further.
 
@@ -348,7 +349,7 @@ A simple checksum such as the Internet checksum makes a poor cryptographic hash 
 
 "IOU100.99BOB" and "IOU900.19BOB" have the same checksum. Given the original data, it is easy to find other data with the same checksum, so this checksum violates the requirement above.
 
-Widely used hash algorithms include Ron Rivest's **MD5** and **SHA-1 (Secure Hash Algorithm)**. MD5 computes a 128-bit hash in four steps: padding (adding a one followed by enough zeros), appending a 64-bit representation of the original length, initializing an accumulator, and a loop that processes the message's 16-word blocks in four rounds. SHA-1, based on principles similar to those of MD4, the predecessor of MD5, produces a 160-bit message digest, and its longer output makes it more secure.
+The hash algorithms given by the textbook are Ron Rivest's **MD5** and **SHA-1 (Secure Hash Algorithm)**. MD5 computes a 128-bit hash in four steps: padding (adding a one followed by enough zeros), appending a 64-bit representation of the original length, initializing an accumulator, and a loop that processes the message's 16-word blocks in four rounds. SHA-1, based on principles similar to those of MD4, the predecessor of MD5, produces a 160-bit message digest, and its longer output makes it more secure. The collision resistance of both hashes, however, has been broken. RFC 6151 states that MD5 is no longer acceptable where collision resistance is required, such as for digital signatures [2], and the first actual SHA-1 collision was published in 2017 [3]. NIST disallows SHA-1 for digital signature generation and accepts the SHA-2 family (SHA-256 and others) and the SHA-3 family for all hash function applications [1], and in TLS 1.2 as well, MD5 and SHA-1 must not be used for digital signatures [4].
 
 ### 3.3 Message Authentication Codes
 
@@ -575,6 +576,8 @@ sequenceDiagram
 
 *Figure 9. The real TLS handshake*
 
+> **Note:** The six steps above are the handshake up to TLS 1.2 as simplified by the textbook. TLS 1.3 of 2018 removed the static RSA and Diffie-Hellman cipher suites, so it does not send the PMS encrypted with the server's public key as in step 3, and all public-key based key exchange mechanisms provide forward secrecy. Only AEAD algorithms remain as symmetric ciphers, and all handshake messages after the ServerHello are encrypted [5]. TLS 1.0 and 1.1 were deprecated in 2021 [6]. Chapter 29 covers the TLS 1.3 handshake.
+
 ### 6.4 Connection Closure
 
 When Bob or Alice wants to end a TLS session, one might simply terminate the underlying TCP connection (Bob sending a TCP FIN segment). But this leaves room for a **truncation attack**: Trudy gets in the middle of an ongoing TLS session and ends it early with a TCP FIN, so Alice thinks she received all of Bob's data when she actually received only part of it. The solution is to indicate in the type field of a record whether it terminates the TLS session. The type field is sent in the clear, but the receiver authenticates it with the record's MAC. Then, if Alice receives a TCP FIN before receiving a closure record, she knows something is wrong.
@@ -602,7 +605,7 @@ graph TB
 
 - **Record protocol:** The carrier. It carries the messages of the other three protocols and the data coming from the application layer, and its messages are payloads of the transport layer (normally TCP).
 - **Handshake protocol:** Provides the security parameters used by the Record protocol. It establishes a cipher set, provides keys and security parameters, and authenticates the server to the client (and, if needed, the client to the server).
-- **ChangeCipherSpec protocol:** Signals the moment at which the negotiated security parameters start to be used.
+- **ChangeCipherSpec protocol:** Signals the moment at which the negotiated security parameters start to be used. TLS 1.3 removed this message, and a meaningless ChangeCipherSpec record is sent only when needed for middlebox compatibility, and the receiver simply drops it [5].
 - **Alert protocol:** Reports errors and abnormal conditions.
 
 Forouzan also distinguishes a **session** from a **connection**. A session is an association between a client and a server; once it is established, the two parties share common information such as the session identifier, the certificates authenticating each of them (if needed), the cipher suite, and a master secret used to create the keys for message authentication and encryption. Exchanging data requires a connection as well as a session: for each connection, the two parties exchange two random numbers and use the master secret to create the keys and parameters needed for authentication and privacy. A session can contain many connections, and a connection can be terminated and reestablished within the same session.
@@ -805,9 +808,9 @@ The tunnel entrance wraps the original packet in an outer header, and the tunnel
 
 The main tunneling methods are as follows.
 
-- **IP-in-IP:** The simplest method, which encapsulates an IP datagram directly in the payload of another IP datagram, with no separate tunnel header[1].
-- **GRE (Generic Routing Encapsulation):** A general method for encapsulating an arbitrary network-layer protocol over another network-layer protocol. A GRE header is placed between the outer header and the inner packet[2].
-- **L2TP (Layer Two Tunneling Protocol):** A protocol that carries layer-2 PPP frames (Chapter 21) through a tunnel[3]. L2TP itself provides no encryption; when L2TP is secured with IPsec, IPsec adds tunnel authentication, confidentiality, integrity, and replay protection[4].
+- **IP-in-IP:** The simplest method, which encapsulates an IP datagram directly in the payload of another IP datagram, with no separate tunnel header[7].
+- **GRE (Generic Routing Encapsulation):** A general method for encapsulating an arbitrary network-layer protocol over another network-layer protocol. A GRE header is placed between the outer header and the inner packet[8].
+- **L2TP (Layer Two Tunneling Protocol):** A protocol that carries layer-2 PPP frames (Chapter 21) through a tunnel[9]. L2TP itself provides no encryption; when L2TP is secured with IPsec, IPsec adds tunnel authentication, confidentiality, integrity, and replay protection[10].
 - **IPsec tunnel mode:** As in Section 7.4, it encrypts and authenticates the entire original IP datagram and adds a new IP header, providing security together with tunneling.
 
 > **Caution:** Tunneling by itself does not mean security. IP-in-IP and GRE only encapsulate packets without encrypting or authenticating them, so when confidentiality is needed, as in a VPN, they must be combined with a security protocol such as IPsec or TLS.
@@ -823,9 +826,9 @@ VPNs are implemented with several protocols, depending on the layer at which the
 | Method | Layer of operation | What the tunnel carries | Protection |
 |:-----|:-----|:-----|:-----|
 | IPsec | Network layer | IP datagrams (in tunnel mode, the entire original datagram) | AH or ESP, security associations (SAs), key exchange with IKE; an SA specifies, for example, 3DES with CBC and HMAC with MD5 |
-| TLS-based VPN | Above the transport layer (TLS) | Traffic carried in TLS records | Certificate-based authentication and key agreement in the TLS handshake, encryption and a MAC for each record; OpenVPN is an example of such a TLS-based approach[5] |
-| L2TP/IPsec | A data-link-layer tunnel (L2TP) protected by network-layer IPsec | PPP frames[3] | IPsec adds authentication, confidentiality, integrity, and replay protection to the L2TP tunnel[4] |
-| WireGuard | Network layer (layer 3) | IP packets over UDP | Curve25519 static keys, the NoiseIK handshake, and ChaCha20Poly1305 authenticated encryption over UDP[5] |
+| TLS-based VPN | Above the transport layer (TLS) | Traffic carried in TLS records | Certificate-based authentication and key agreement in the TLS handshake, encryption and a MAC for each record; OpenVPN is an example of such a TLS-based approach[11] |
+| L2TP/IPsec | A data-link-layer tunnel (L2TP) protected by network-layer IPsec | PPP frames[9] | IPsec adds authentication, confidentiality, integrity, and replay protection to the L2TP tunnel[10] |
+| WireGuard | Network layer (layer 3) | IP packets over UDP | Curve25519 static keys, the NoiseIK handshake, and ChaCha20Poly1305 authenticated encryption over UDP[11] |
 
 *Table 6. Comparison of VPN protocols*
 
@@ -897,6 +900,17 @@ sequenceDiagram
 2. **Mutual authentication and master key (MK) generation:** Authentication takes place between the wireless client and the authentication server, with the AP relaying messages between them. The **EAP (Extensible Authentication Protocol)** defines the request/response message formats between the client and the authentication server. EAP messages are encapsulated with EAPoL (EAP over LAN) on the wireless link, decapsulated at the AP, and re-encapsulated with the RADIUS protocol for transmission over UDP/IP to the authentication server. 802.11i does not mandate a particular authentication method, but EAP-TLS is often used; it uses public key techniques similar to those of Section 3 (including nonce encryption and message digests) to let the client and the authentication server authenticate each other and derive an MK known to both.
 3. **Pairwise master key (PMK) generation:** The MK is a shared secret known only to the client and the authentication server, each of which uses it to generate a second key, the PMK. The authentication server sends the PMK to the AP. The client and AP now share a key and have authenticated each other, in contrast to WEP, which did not address the key distribution problem at all.
 4. **Temporal key (TK) generation:** With the PMK, the client and AP generate additional keys for communication, among which the TK is used for link-level encryption of data sent over the wireless link. 802.11i provides several forms of encryption, including an AES-based scheme.
+
+### 10.3 WPA3
+
+In June 2018 the Wi-Fi Alliance announced WPA3 as the next generation of security for personal and enterprise Wi-Fi networks. WPA3 also interoperates with WPA2 devices through a transitional mode [12].
+
+- **WPA3-Personal:** Replaces the pre-shared key (PSK) of WPA2-Personal with **SAE (Simultaneous Authentication of Equals)**. SAE is a key exchange protocol that authenticates two peers using only a password and produces a shared secret, and it uses the password to prove knowledge of it rather than for key derivation. The SAE handshake negotiates a fresh PMK per client, and this PMK is then used in the traditional four-way handshake (phase 4 of Section 10.2) to generate session keys [13].
+- **Offline dictionary attack resistance:** An adversary cannot observe an exchange, or take part in a single exchange, and then try all possible passwords without further interaction with the network. The only way to determine the password is through repeated active attacks in which the adversary gets one guess per attack. Even if the password becomes known, an adversary cannot observe an exchange and determine the session keys, so SAE provides forward secrecy [13].
+- **Management frame protection:** WPA3 mandates PMF (Protected Management Frames) in all modes, protecting management frames such as Disassociate and Deauthenticate frames against eavesdropping and forging [13].
+- **192-bit mode of WPA3-Enterprise:** An option for sensitive environments that uses GCMP-256 for authenticated encryption, HMAC-SHA384 for key derivation and key confirmation, and ECDH and ECDSA on a 384-bit elliptic curve for key establishment and authentication [13].
+
+Today WPA3 is mandatory for Wi-Fi CERTIFIED devices [14].
 
 ---
 
@@ -1037,20 +1051,20 @@ This signature matches any ICMP packet entering the organization's network (`$HO
 |:-----|:-----|
 | Properties of secure communication | Confidentiality, message integrity, end-point authentication, and operational security are needed, and an intruder can eavesdrop and modify, insert, or delete messages. |
 | Security goals and attacks | Confidentiality is threatened by snooping and traffic analysis, integrity by modification, masquerading, replaying, and repudiation, and availability by denial of service. |
-| Symmetric key cryptography | Sender and receiver use the same secret key; classical ciphers fall to statistical analysis, and modern block ciphers (DES, 3DES, AES) use large blocks and long keys. |
+| Symmetric key cryptography | Sender and receiver use the same secret key; classical ciphers fall to statistical analysis, and modern block ciphers (DES, 3DES, AES) use large blocks and long keys, and only AES may be newly used today. |
 | CBC | XORing the IV into the first block and the preceding ciphertext block into later blocks makes identical plaintext blocks encrypt differently. |
 | Public key cryptography and RSA | Encrypt with the public key and decrypt with the private key; RSA uses $`c = m^e \bmod n`$ and $`m = c^d \bmod n`$, and its security relies on the difficulty of factoring. |
 | Session keys | The slow public key cryptography delivers only a symmetric session key, and the data is encrypted with a fast symmetric key cipher. |
 | Diffie-Hellman key agreement | Two parties exchange $`g^x \bmod p`$ and $`g^y \bmod p`$ and both compute $`g^{xy} \bmod p`$ as a session key; without authentication it is open to a man-in-the-middle attack. |
-| Hashes and MACs | A cryptographic hash must make collisions hard to find, and a MAC, the hash of a message with a shared authentication key, verifies origin and integrity. |
+| Hashes and MACs | A cryptographic hash must make collisions hard to find, and a MAC, the hash of a message with a shared authentication key, verifies origin and integrity. MD5 and SHA-1 are not used for signatures because collisions have been found. |
 | Digital signatures and CAs | Signing the message hash with a private key makes a signature verifiable and nonforgeable, and a CA issues certificates binding public keys to identities. |
 | End-point authentication | IP addresses or passwords alone are vulnerable to spoofing and replay, and having the nonce encrypted with a shared key confirms that the other party is live now. |
 | E-mail security | A session key and the receiver's public key give confidentiality, and the sender's digital signature gives authentication and integrity; PGP follows this design. |
-| TLS | The handshake exchanges algorithms and nonces to create the master secret and four keys, records are protected with encryption and a MAC that includes a sequence number, and closure is signaled by the record type. |
+| TLS | The handshake exchanges algorithms and nonces to create the master secret and four keys, records are protected with encryption and a MAC that includes a sequence number, and closure is signaled by the record type. TLS 1.3 removed RSA key transport and uses only key exchanges with forward secrecy. |
 | IPsec | AH (authentication and integrity) and ESP (adding confidentiality) run over unidirectional SAs, and tunnel mode encrypts the entire original datagram and adds a new IP header. |
 | IKE | In two phases, an authenticated IKE SA is created, and over it an IPsec SA is created in each direction. |
 | Tunneling and VPNs | Tunneling, which encapsulates packets in other packets (IP-in-IP, GRE, L2TP), is not security by itself, and IPsec, TLS-based VPNs, L2TP/IPsec, and WireGuard add protection. |
-| Wireless LAN security | WEP is vulnerable because of its short IV and CRC, and 802.11i provides strong authentication and key distribution in four phases with an authentication server, EAP, the MK, the PMK, and the TK. |
+| Wireless LAN security | WEP is vulnerable because of its short IV and CRC, and 802.11i provides strong authentication and key distribution in four phases with an authentication server, EAP, the MK, the PMK, and the TK, and WPA3 resists offline dictionary attacks with SAE. |
 | Firewalls and IDSs | Packet filters, stateful filters, and application gateways control traffic, and IDSs use deep packet inspection for signature-based or anomaly-based detection. |
 
 ---
@@ -1128,8 +1142,17 @@ This signature matches any ICMP packet entering the organization's network (`$HO
 
 ## References
 
-1. C. Perkins, "IP Encapsulation within IP," RFC 2003, Oct. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2003
-2. D. Farinacci, T. Li, S. Hanks, D. Meyer, and P. Traina, "Generic Routing Encapsulation (GRE)," RFC 2784, Mar. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2784
-3. W. Townsley et al., "Layer Two Tunneling Protocol 'L2TP'," RFC 2661, Aug. 1999. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2661
-4. B. Patel, B. Aboba, W. Dixon, G. Zorn, and S. Booth, "Securing L2TP using IPsec," RFC 3193, Nov. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3193
-5. J. A. Donenfeld, "WireGuard: Next Generation Kernel Network Tunnel," in *Proc. Network and Distributed System Security Symp. (NDSS)*, 2017.
+1. E. Barker and A. Roginsky, "Transitioning the Use of Cryptographic Algorithms and Key Lengths," NIST Special Publication 800-131A Rev. 2, Mar. 2019. [Online]. Available: https://doi.org/10.6028/NIST.SP.800-131Ar2
+2. S. Turner and L. Chen, "Updated Security Considerations for the MD5 Message-Digest and the HMAC-MD5 Algorithms," RFC 6151, Mar. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6151
+3. M. Stevens, E. Bursztein, P. Karpman, A. Albertini, and Y. Markov, "The first collision for full SHA-1," Cryptology ePrint Archive, Paper 2017/190, 2017. [Online]. Available: https://eprint.iacr.org/2017/190
+4. L. Velvindron, K. Moriarty, and A. Ghedini, "Deprecating MD5 and SHA-1 Signature Hashes in TLS 1.2 and DTLS 1.2," RFC 9155, Dec. 2021. [Online]. Available: https://www.rfc-editor.org/rfc/rfc9155
+5. E. Rescorla, "The Transport Layer Security (TLS) Protocol Version 1.3," RFC 8446, Aug. 2018. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8446
+6. K. Moriarty and S. Farrell, "Deprecating TLS 1.0 and TLS 1.1," BCP 195, RFC 8996, Mar. 2021. [Online]. Available: https://www.rfc-editor.org/rfc/rfc8996
+7. C. Perkins, "IP Encapsulation within IP," RFC 2003, Oct. 1996. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2003
+8. D. Farinacci, T. Li, S. Hanks, D. Meyer, and P. Traina, "Generic Routing Encapsulation (GRE)," RFC 2784, Mar. 2000. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2784
+9. W. Townsley et al., "Layer Two Tunneling Protocol 'L2TP'," RFC 2661, Aug. 1999. [Online]. Available: https://www.rfc-editor.org/rfc/rfc2661
+10. B. Patel, B. Aboba, W. Dixon, G. Zorn, and S. Booth, "Securing L2TP using IPsec," RFC 3193, Nov. 2001. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3193
+11. J. A. Donenfeld, "WireGuard: Next Generation Kernel Network Tunnel," in *Proc. Network and Distributed System Security Symp. (NDSS)*, 2017.
+12. Wi-Fi Alliance, "Wi-Fi Alliance® introduces Wi-Fi CERTIFIED WPA3™ security," Jun. 25, 2018. [Online]. Available: https://www.wi-fi.org/news-events/newsroom/wi-fi-alliance-introduces-wi-fi-certified-wpa3-security
+13. Wi-Fi Alliance, "Wi-Fi CERTIFIED WPA3™ Technology Overview," Jan. 2021. [Online]. Available: https://www.wi-fi.org/system/files/Wi-Fi_CERTIFIED_WPA3_Technology_Overview_202101.pdf
+14. Wi-Fi Alliance, "Security." Accessed: Dec. 20, 2026. [Online]. Available: https://www.wi-fi.org/discover-wi-fi/security

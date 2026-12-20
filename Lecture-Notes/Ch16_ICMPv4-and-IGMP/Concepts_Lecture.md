@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 9, 12
 
@@ -512,11 +512,13 @@ Given the actual one-way time, these messages can also be used to synchronize th
 
 The one-way time is obtained by dividing the round-trip time by two, if one is sure that the sending time equals the receiving time, or by other means. Taking the one-way time in the example above as 20 / 2 = 10 ms, the time difference is 59 - (46 + 10) = 3 ms, so the two clocks are 3 ms out of synchronization, with the destination's clock 3 ms ahead of the source's.
 
+> **Supplement:** **Clock synchronization with NTP.** Today, computer clocks in the Internet are synchronized with NTP (Network Time Protocol). NTP also uses four timestamps: the time the request departed (T1), the time the server received it (T2), the time the server sent the response (T3), and the time the response arrived (T4). It computes the offset of the server's clock as ((T2 - T1) + (T3 - T4)) / 2 and the round-trip delay as (T4 - T1) - (T3 - T2) [3]. Substituting half the round-trip time for the one-way time in the formula above gives the same offset. In the example above, the offset is ((59 - 46) + (60 - 67)) / 2 = 3 ms and the round-trip delay is (67 - 46) - (60 - 59) = 20 ms, the same values as before.
+
 > **Key Point:** Timestamp-request and timestamp-reply messages can compute the round-trip time between a source and a destination even if their clocks are not synchronized, and they can synchronize the clocks of two machines if the exact one-way time is known.
 
 ### 4.4 Deprecated Query Messages
 
-Five pairs of query messages were designed. Two of them, information request and reply and address mask request and reply, were formally deprecated by RFC 6918 in April 2013, because other mechanisms such as DHCP had taken over their purpose of host configuration[3].
+Five pairs of query messages were designed. Two of them, information request and reply and address mask request and reply, were formally deprecated by RFC 6918 in April 2013, because other mechanisms such as DHCP had taken over their purpose of host configuration[4].
 
 - **Information request and reply (Types 15, 16):** Deprecated. Host configuration is done by DHCP (Chapter 12).
 - **Address mask request and reply (Types 17, 18):** Used by a host to learn the mask of its network; deprecated. Their duties are done by DHCP.
@@ -528,40 +530,9 @@ Five pairs of query messages were designed. Two of them, information request and
 
 ## 5. The ICMP Checksum
 
-Chapter 11 covered the concept of the IP header checksum. In ICMP, the checksum is calculated not only over the header but over the **entire message (header and data)**.
+Chapter 11 covered the concept of the IP header checksum. In ICMP, the checksum is calculated over the **entire message (header and data)**, not only the header. The method is the same as for the IP and UDP checksums (Chapter 6, Section 8.1). The sender sets the checksum field to zero, adds all 16-bit words of the header and data in one's complement arithmetic, and stores the complement of the sum in the checksum field. The receiver accepts the message if the complement of the sum of all words is sixteen 0s and rejects it otherwise.
 
-The sender follows these steps using one's complement arithmetic.
-
-1. The checksum field is set to zero.
-2. The sum of all the 16-bit words (header and data) is calculated.
-3. The sum is complemented to get the checksum.
-4. The checksum is stored in the checksum field.
-
-The receiver follows these steps using one's complement arithmetic.
-
-1. The sum of all words (header and data) is calculated.
-2. The sum is complemented.
-3. If the result of step 2 is sixteen 0s, the message is accepted; otherwise, it is rejected.
-
-> **[Digital Logic Design]** In one's complement addition, a carry out of the most significant bit is not discarded but added back to the least significant bit of the result (end-around carry). The result therefore stays 16 bits however many 16-bit words are added, and zero has two representations, 0000 and FFFF.
-
-Let us compute the checksum of a simple echo-request message (Figure 12). The identifier is chosen as 1, the sequence number as 9, and "TEST" is placed in the optional data. The message is divided into 16-bit (2-byte) words, the words are added, and the sum is complemented to give the checksum. The checksum field is 0 during the computation.
-
-```text
- 8 & 0         00001000 00000000    (Type 8, Code 0)
- 0             00000000 00000000    (Checksum field set to 0)
- 1             00000000 00000001    (Identifier)
- 9             00000000 00001001    (Sequence number)
- T & E         01010100 01000101
- S & T         01010011 01010100
- ---------------------------------
- Sum           10101111 10100011
- Checksum      01010000 01011100    (= 0x505C)
-```
-
-*Figure 15. Checksum calculation for an echo-request message*
-
-The sender places this value in the checksum field. When the receiver adds all words, including the checksum field, it gets 1111111111111111, whose complement is sixteen 0s, so the message is accepted.
+For example, the 16-bit words of an echo-request message (Figure 12) with identifier 1, sequence number 9, and optional data "TEST" are, in hexadecimal, 0800 (Type 8, Code 0), 0000 (checksum field), 0001, 0009, 5445 (T and E), and 5354 (S and T). The sum is 0xAFA3, and the checksum is its complement, 0x505C. When the receiver adds all words including the checksum field, it gets 0xFFFF, whose complement is sixteen 0s, so the message is accepted.
 
 ---
 
@@ -630,7 +601,7 @@ sequenceDiagram
     B-->>A: Port unreachable (Type 3, Code 3)
 ```
 
-*Figure 16. Operation of traceroute, finding the route by increasing the TTL*
+*Figure 15. Operation of traceroute, finding the route by increasing the TTL*
 
 1. **Address of R1 and the round-trip time:** traceroute repeats steps a-c below three times to get a better average round-trip time. The first trip time may be much longer than the second or third, because it takes time for the ARP program to find the physical address of R1; for the second and third trips, ARP has the address in its cache (Chapter 19).
    - a. The traceroute application at host A sends a packet to destination B using UDP; the message is encapsulated in an IP packet with a TTL value of 1. The program notes the time the packet is sent.
@@ -761,7 +732,7 @@ If an IP packet has a multicast IP destination address, ARP cannot find a corres
  48-bit Ethernet address (starting with 01:00:5E)
 ```
 
-*Figure 17. Mapping an IPv4 multicast address to an Ethernet address*
+*Figure 16. Mapping an IPv4 multicast address to an Ethernet address*
 
 The group identifier of the IPv4 multicast block is 28 bits long, but only 23 bits are copied, so 5 bits are unused. This means that $`2^5`$ = 32 multicast addresses at the IP level map to a single Ethernet multicast address; the mapping is many-to-one rather than one-to-one. If the 5 leftmost bits of the group identifier are not all zeros, a host may receive packets of groups it does not belong to, so the host must check the IP address and discard any packets that are not its own.
 
@@ -803,7 +774,7 @@ graph TD
     Q --> Q3["Group-and-source-specific query"]
 ```
 
-*Figure 18. Kinds of IGMPv3 messages*
+*Figure 17. Kinds of IGMPv3 messages*
 
 > **Definition:** A **membership query** is a Type 0x11 IGMP message that a multicast router sends to find active group members on the network.
 
@@ -824,7 +795,7 @@ graph TD
 +---------------------------------------------------------------+
 ```
 
-*Figure 19. Format of the membership query message*
+*Figure 18. Format of the membership query message*
 
 - **Type (8 bits):** 0x11 for a membership query.
 - **Max Resp Code (8 bits):** Defines the response time of a recipient of the query (Section 9.5).
@@ -873,7 +844,7 @@ graph TD
 +---------------------------------------------------------------+
 ```
 
-*Figure 20. Format of the membership report message*
+*Figure 19. Format of the membership report message*
 
 A report message consists of Type 0x22, a checksum, the number of group records (M), and M group records of variable length. Each group record carries the responder's membership information for a single multicast group. Aux Data Len is the length of the auxiliary data (in 32-bit words; 0 means none), and Number of sources is the number of source addresses attached to the record. IGMP has not yet defined any auxiliary data. There are six record types, as in Table 10.
 
@@ -937,9 +908,9 @@ For the host of Table 11, group 226.14.5.2 has two exclude lists and one include
 
 1. If the interface timer set after a general query expires, the host sends a report containing one current-state record for each group in the interface state. The record type is Mode_Is_Include (1) or Mode_Is_Exclude (2), depending on the group's filter mode. If the records do not fit in one report, they are split over several reports.
 2. If a group timer set after a group-specific query expires, the host sends a report containing a single current-state record for that group, if and only if the group is still active.
-3. If a group timer set after a group-and-source-specific query expires, the host sends a single current-state record, if and only if the group is still active. Let A be the group's source list and B the list received in the query: if the group is in include mode, the record is Mode_Is_Include (1) with A ∩ B; if it is in exclude mode, the record is also Mode_Is_Include (1), with B − A, the queried sources that the interface does not exclude[4]. If the resulting source list is empty, no report is sent[4].
+3. If a group timer set after a group-and-source-specific query expires, the host sends a single current-state record, if and only if the group is still active. Let A be the group's source list and B the list received in the query: if the group is in include mode, the record is Mode_Is_Include (1) with A ∩ B; if it is in exclude mode, the record is also Mode_Is_Include (1), with B − A, the queried sources that the interface does not exclude[5]. If the resulting source list is empty, no report is sent[5].
 
-> **Note:** For the exclude-mode case, Forouzan gives the record type as Mode_Is_Exclude (2). The IGMPv3 specification sends Mode_Is_Include with B − A, because the querier asked about the sources in B and the record must state which of them the host still wants to receive[4].
+> **Note:** For the exclude-mode case, Forouzan gives the record type as Mode_Is_Exclude (2). The IGMPv3 specification sends Mode_Is_Include with B − A, because the querier asked about the sources in B and the record must state which of them the host still wants to receive[5].
 
 **Removal of report suppression:** In earlier versions of IGMP, a host that received a report sent by another host cancelled the corresponding timer in its interface state, suppressing its own report. IGMPv3 removed this mechanism for practical reasons.
 
@@ -980,9 +951,9 @@ Forwarding is recommended in three cases. The first row is obvious: the source i
 
 Here $`\mid`$ is a bitwise OR and $`\ll`$ is a left shift.
 
-**Querier's robustness variable (QRV):** The robustness variable tunes IGMP for the expected packet loss on a network. If the network is expected to be lossy, the value is increased, and IGMP is robust to QRV − 1 packet losses[4]. For example, to cover the possibility that a multicast router misses a state-change report, a host retransmits the report QRV − 1 more times after the first, at random intervals[4]. The default value is 2, which means one retransmission; the value must not be 0 and should not be 1[4]. The querier carries its value in the QRV field of its queries, and routers adopt the QRV of the most recent query as their own value. If the querier's value exceeds 7, the maximum of the 3-bit field, the field is set to 0, and a router that receives 0 uses the default or a configured value[4]. Forouzan describes QRV − 1 as the number of times a host sends a response to a query, so that a QRV of 5 means four responses.
+**Querier's robustness variable (QRV):** The robustness variable tunes IGMP for the expected packet loss on a network. If the network is expected to be lossy, the value is increased, and IGMP is robust to QRV − 1 packet losses[5]. For example, to cover the possibility that a multicast router misses a state-change report, a host retransmits the report QRV − 1 more times after the first, at random intervals[5]. The default value is 2, which means one retransmission; the value must not be 0 and should not be 1[5]. The querier carries its value in the QRV field of its queries, and routers adopt the QRV of the most recent query as their own value. If the querier's value exceeds 7, the maximum of the 3-bit field, the field is set to 0, and a router that receives 0 uses the default or a configured value[5]. Forouzan describes QRV − 1 as the number of times a host sends a response to a query, so that a QRV of 5 means four responses.
 
-**Querier's query interval:** The interval between general queries, with a default value of 125 seconds[4]. An administrator can change this default to control the traffic on the network.
+**Querier's query interval:** The interval between general queries, with a default value of 125 seconds[5]. An administrator can change this default to control the traffic on the network.
 
 ### 9.6 Encapsulation and Compatibility with Older Versions
 
@@ -1112,7 +1083,7 @@ To be compatible with versions 1 and 2, IGMPv3 software also accepts the message
    <details>
    <summary>Answer</summary>
 
-   The words are 0x0800, 0x0000 (checksum), 0x0001, 0x000A, 0x5445 ("TE"), and 0x5354 ("ST"). Compared with Figure 15, the sequence number has grown by 1 from 9 to 10, so the sum also grows by 1 to 10101111 10100100 (0xAFA4), with no carry. The checksum is its complement, 01010000 01011011, that is, 0x505B. When the receiver adds all words including the checksum, it gets 0xFFFF, whose complement is 0, so the message is accepted.
+   The words are 0x0800, 0x0000 (checksum), 0x0001, 0x000A, 0x5445 ("TE"), and 0x5354 ("ST"). Compared with the example in Section 5, the sequence number has grown by 1 from 9 to 10, so the sum also grows by 1 to 10101111 10100100 (0xAFA4), with no carry. The checksum is its complement, 01010000 01011011, that is, 0x505B. When the receiver adds all words including the checksum, it gets 0xFFFF, whose complement is 0, so the message is accepted.
 
    </details>
 
@@ -1142,5 +1113,6 @@ To be compatible with versions 1 and 2, IGMPv3 software also accepts the message
 
 1. J. Mogul and S. Deering, "Path MTU Discovery," RFC 1191, Nov. 1990. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1191
 2. F. Gont, "Deprecation of ICMP Source Quench Messages," RFC 6633, May 2012. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6633
-3. F. Gont and C. Pignataro, "Formally Deprecating Some ICMPv4 Message Types," RFC 6918, Apr. 2013. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6918
-4. B. Cain, S. Deering, I. Kouvelas, B. Fenner, and A. Thyagarajan, "Internet Group Management Protocol, Version 3," RFC 3376, Oct. 2002. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3376
+3. D. Mills, J. Martin, Ed., J. Burbank, and W. Kasch, "Network Time Protocol Version 4: Protocol and Algorithms Specification," RFC 5905, Jun. 2010. [Online]. Available: https://www.rfc-editor.org/rfc/rfc5905
+4. F. Gont and C. Pignataro, "Formally Deprecating Some ICMPv4 Message Types," RFC 6918, Apr. 2013. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6918
+5. B. Cain, S. Deering, I. Kouvelas, B. Fenner, and A. Thyagarajan, "Internet Group Management Protocol, Version 3," RFC 3376, Oct. 2002. [Online]. Available: https://www.rfc-editor.org/rfc/rfc3376

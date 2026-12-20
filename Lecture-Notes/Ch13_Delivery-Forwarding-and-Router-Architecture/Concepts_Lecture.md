@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 4; TCP/IP Protocol Suite, Forouzan, Ch 6
 
@@ -29,8 +29,7 @@
   - [2.5 Default Method](#25-default-method)
 - [3. Forwarding with Classful Addressing](#3-forwarding-with-classful-addressing)
   - [3.1 Forwarding without Subnetting](#31-forwarding-without-subnetting)
-  - [3.2 Examples of Classful Forwarding](#32-examples-of-classful-forwarding)
-  - [3.3 Forwarding with Subnetting](#33-forwarding-with-subnetting)
+  - [3.2 Forwarding with Subnetting](#32-forwarding-with-subnetting)
 - [4. Forwarding with Classless Addressing](#4-forwarding-with-classless-addressing)
   - [4.1 A Table with a Mask Column](#41-a-table-with-a-mask-column)
   - [4.2 Tracing Classless Forwarding](#42-tracing-classless-forwarding)
@@ -220,117 +219,13 @@ graph TD
 
 ### 3.1 Forwarding without Subnetting
 
-In classful addressing (Chapter 12), most routers in the global Internet are not involved in subnetting, which happens inside organizations. The default mask that is inherent in a classful address makes forwarding simple. A typical router keeps three tables, one for each of classes A, B, and C, which makes searching more efficient. Each table has at least three columns.
+In classful addressing (Chapter 12), most routers in the global Internet are not involved in subnetting, which happens inside organizations. The default mask that is inherent in a classful address makes forwarding simple. A typical router keeps three tables, one for each of classes A, B, and C, and each table has columns for the network address, the next-hop address (empty for direct delivery), and the interface number. The forwarding module finds the class from the first 4 bits of the destination address (the address shifted 28 bits to the right): a value of 0-7 means class A, 8-11 class B, 12 and 13 class C, 14 class D, and 15 class E, and this simple module reports a class D or E address as an error. It then extracts the network address with the default mask of that class, and looks it up in the table of that class. If no entry matches, it uses the default entry, and it passes the resulting next-hop address and interface number to ARP (Chapter 19).
 
-| Column | Meaning |
-|:--|:--|
-| Network address | The network where the destination host is located; forwarding is normally network-specific. |
-| Next-hop address | The router to which the packet must be delivered in an indirect delivery; empty for a direct delivery. |
-| Interface number | The outgoing port from which the packet is sent, written m0, m1, and so on. |
+**Example 6.2.** Suppose router R1 is connected through interface m0 to network 111.0.0.0/8 and reaches network 192.16.7.0/24 through router R3 (111.15.17.32) on that network (Example 6.1). When R1 receives a packet with destination address 192.16.7.14, shifting the binary 11000000 00010000 00000111 00001110 28 bits to the right gives 00001100 = 12, so the class is C. Keeping the leftmost 24 bits gives the network address 192.16.7.0, which matches the entry in the class C table, so the next-hop address 111.15.17.32 and interface m0 are passed to ARP. A packet for a network not in the tables, such as the class B address 167.24.160.5, goes to the default router (Example 6.3).
 
-*Table 5. Columns of a classful forwarding table*
+### 3.2 Forwarding with Subnetting
 
-The forwarding module works in five steps.
-
-1. It extracts the destination address of the packet.
-2. It makes a copy of the destination address and shifts it 28 bits to the right. The result is the value of the first 4 bits, from 0 to 15, which gives the class: 0 to 7 is class A, 8 to 11 is B, 12 and 13 are C, 14 is D, and 15 is E. A class D or E address is reported as an error by this simple module.
-3. It uses the class and the destination address to extract the network address, by applying the default mask of the class.
-4. It searches the table of that class for the network address to find the next-hop address and the interface number. If no match is found, it uses the default.
-5. It passes the next-hop address and the interface number to ARP (Chapter 19), which finds the physical address of the next hop and asks the data link layer to deliver the packet.
-
-```mermaid
-flowchart LR
-    P["Packet"] --> E["Extract destination address"]
-    E --> F["Find class (shift 28 bits)"]
-    F -->|"D or E"| X["Error"]
-    F -->|"A, B, or C"| N["Extract network address"]
-    E --> N
-    N --> S["Search the table of the class"]
-    S -->|"next-hop address and interface number"| ARP["To ARP"]
-```
-
-*Figure 7. A simplified forwarding module for classful addresses without subnetting*
-
-### 3.2 Examples of Classful Forwarding
-
-**Example 6.1.** Figure 8 shows an imaginary part of the Internet around router R1. R1 connects through interface m0 to network 111.0.0.0/8, through m1 to 145.80.0.0/16, and through m2 to 170.14.0.0/16. On network 111.0.0.0/8 there are also router R2 (111.30.31.18), the default router toward the rest of the Internet, and router R3 (111.15.17.32), which leads to network 192.16.7.0/24.
-
-```mermaid
-graph TD
-    N170["170.14.0.0/16"] ---|"m2: 170.14.5.165"| R1(("R1"))
-    R1 ---|"m1: 145.80.7.11"| N145["145.80.0.0/16"]
-    R1 ---|"m0: 111.25.19.20"| N111["111.0.0.0/8"]
-    N111 ---|"111.30.31.18"| R2(("R2: default router"))
-    R2 --- I["Rest of the Internet"]
-    N111 ---|"111.15.17.32"| R3(("R3"))
-    R3 --- N192["192.16.7.0/24"]
-```
-
-*Figure 8. Configuration of Example 6.1*
-
-| Class | Network address | Next-hop address | Interface |
-|:--|:--|:--|:--|
-| A | 111.0.0.0 | (none) | m0 |
-| B | 145.80.0.0 | (none) | m1 |
-| B | 170.14.0.0 | (none) | m2 |
-| C | 192.16.7.0 | 111.15.17.32 | m0 |
-| Default | | 111.30.31.18 | m0 |
-
-*Table 6. The three classful tables of router R1 and its default entry*
-
-The next-hop column is empty for the networks to which R1 is directly connected. For these, the next-hop address given to ARP is simply the destination address of the packet.
-
-**Example 6.2.** R1 receives a packet with destination address 192.16.7.14, which is 11000000 00010000 00000111 00001110 in binary. Shifting a copy 28 bits to the right gives 00001100 = 12, so the class is C. Masking off all but the leftmost 24 bits gives the network address 192.16.7.0, which is found in the first row of the class C table. The next-hop address 111.15.17.32 and the interface m0 are passed to ARP.
-
-**Example 6.3.** R1 receives a packet with destination address 167.24.160.5, which is 10100111 00011000 10100000 00000101 in binary. Shifting 28 bits to the right gives 00001010 = 10, so the class is B. Keeping the leftmost 16 bits gives the network address 167.24.0.0. The class B table has no matching entry, so the packet goes to the default router: the next-hop address 111.30.31.18 and the interface m0 are passed to ARP.
-
-### 3.3 Forwarding with Subnetting
-
-When an organization subnets its network, the routers inside it must forward to subnets. With fixed-length subnetting, the router needs only one table, and its module works as follows.
-
-1. It extracts the destination address of the packet.
-2. If the destination matches a host-specific entry of the table, it takes the next-hop address and interface number from that entry.
-3. It uses the destination address and the subnet mask to extract the subnet address.
-4. It searches the table for the subnet address to find the next-hop address and the interface number; if no match is found, it uses the default.
-5. It passes the next-hop address and the interface number to ARP.
-
-```mermaid
-flowchart LR
-    P["Packet"] --> E["Extract destination address"]
-    M["Subnet mask"] --> S["Extract subnet address"]
-    E --> S
-    S --> T["Search the table"]
-    T -->|"next-hop address and interface number"| ARP["To ARP"]
-```
-
-*Figure 9. A simplified forwarding module for classful addresses with subnetting*
-
-**Example 6.4.** Figure 10 shows a router connected to four subnets of the site 145.14.0.0/16, each a /18 block, like the campus network of Chapter 12. The router connects to the subnets through m0 to m3 and to the rest of the Internet through m4, and its subnet mask is /18.
-
-```mermaid
-graph TD
-    I["Rest of the Internet"] ---|"m4"| R(("Site router<br/>mask /18"))
-    R ---|"m0"| S0["145.14.0.0/18"]
-    R ---|"m1"| S1["145.14.64.0/18"]
-    R ---|"m2"| S2["145.14.128.0/18"]
-    R ---|"m3"| S3["145.14.192.0/18"]
-```
-
-*Figure 10. Configuration of Example 6.4: a site 145.14.0.0/16 with four subnets*
-
-| Subnet address | Next-hop address | Interface |
-|:--|:--|:--|
-| 145.14.0.0 | (none) | m0 |
-| 145.14.64.0 | (none) | m1 |
-| 145.14.128.0 | (none) | m2 |
-| 145.14.192.0 | (none) | m3 |
-| 0.0.0.0 | default router | m4 |
-
-*Table 7. The table of the site router in Example 6.4*
-
-**Example 6.5.** The router receives a packet with destination address 145.14.32.78. The third byte is 32 = 00100000; ANDed with 11000000 (the third byte of the /18 mask) it gives 0, so the subnet address is 145.14.0.0. The packet is delivered to ARP with the next-hop address 145.14.32.78, the destination itself, and the outgoing interface m0.
-
-**Example 6.6.** A host in network 145.14.0.0 sends a packet to 7.22.67.91. The router applies the mask /18 and obtains 7.22.64.0. This address is not in the table, so the router sends the packet to the default router through m4.
+When an organization subnets its network, the routers inside it must forward to subnets. With fixed-length subnetting the router needs only one table: if the destination matches no host-specific entry, the router ANDs the destination address with the subnet mask to get the subnet address and looks it up in the table. For example, suppose a router of the site 145.14.0.0/16, divided into four /18 subnets, is connected through m0-m3 to the subnets 145.14.0.0, 145.14.64.0, 145.14.128.0, and 145.14.192.0, and through m4 to the rest of the Internet (Example 6.4). For a packet to 145.14.32.78, ANDing the third byte 32 = 00100000 with the third byte of the mask, 11000000, gives 0, so the subnet address is 145.14.0.0 and the packet leaves through interface m0 (Example 6.5). For a packet to the outside address 7.22.67.91, applying the mask gives 7.22.64.0, which is not in the table, so the packet goes to the default router through m4 (Example 6.6).
 
 ---
 
@@ -344,11 +239,11 @@ In classless addressing the whole address space is one entity; there are no clas
 
 > **Key Point:** In classful addressing a forwarding table has at least three columns; in classless addressing it needs at least four: mask, network address, next-hop address, and interface.
 
-**Example 6.7.** Figure 11 shows router R1 with four interfaces. Interface m0 (180.70.65.135) is on network 180.70.65.128/25, m1 (201.4.16.2) on 201.4.16.0/22, m2 (180.70.65.194) on 180.70.65.192/26, and m3 (201.4.22.3) on 201.4.22.0/24. Network 180.70.65.192/26 also contains the default router 180.70.65.200, which leads to the rest of the Internet. Table 8 is the forwarding table of R1.
+**Example 6.7.** Figure 7 shows router R1 with four interfaces. Interface m0 (180.70.65.135) is on network 180.70.65.128/25, m1 (201.4.16.2) on 201.4.16.0/22, m2 (180.70.65.194) on 180.70.65.192/26, and m3 (201.4.22.3) on 201.4.22.0/24. Network 180.70.65.192/26 also contains the default router 180.70.65.200, which leads to the rest of the Internet. Table 5 is the forwarding table of R1.
 
-![Figure 11. Configuration of Example 6.7](../../images/Ch13_Chap06_p21.png)
+![Figure 7. Configuration of Example 6.7](../../images/Ch13_Chap06_p21.png)
 
-*Figure 11. Configuration of Example 6.7*
+*Figure 7. Configuration of Example 6.7*
 
 | Mask | Network address | Next hop | Interface |
 |:--|:--|:--|:--|
@@ -358,7 +253,7 @@ In classless addressing the whole address space is one entity; there are no clas
 | /22 | 201.4.16.0 | (none) | m1 |
 | Default | Default | 180.70.65.200 | m2 |
 
-*Table 8. The forwarding table of router R1 in Example 6.7*
+*Table 5. The forwarding table of router R1 in Example 6.7*
 
 ### 4.2 Tracing Classless Forwarding
 
@@ -387,7 +282,7 @@ The destination address of the packet and the interface m3 are passed to ARP.
 
 ### 4.3 Guessing a Topology from a Table
 
-**Example 6.11.** Can the configuration of a router be found from its table alone? Table 9 is the table of router R1.
+**Example 6.11.** Can the configuration of a router be found from its table alone? Table 6 is the table of router R1.
 
 | Mask | Network address | Next-hop address | Interface |
 |:--|:--|:--|:--|
@@ -398,13 +293,13 @@ The destination address of the packet and the interface m3 are passed to ARP.
 | /16 | 190.17.0.0 | (none) | m1 |
 | Default | Default | 110.70.4.6 | m0 |
 
-*Table 9. The table of router R1 in Example 6.11*
+*Table 6. The table of router R1 in Example 6.11*
 
-The entries without a next hop are networks directly connected to R1: 110.70.0.0/16 on m0, 190.17.0.0/16 on m1, and 180.14.0.0/16 on m2. The entries with a next hop are remote networks: 130.4.8.0/24 is reached through 190.17.6.2, a router on the network of m1, and 140.6.12.64/26 through 180.14.2.5, a router on the network of m2. The default router 110.70.4.6 lies on the network of m0. Figure 12 shows a topology consistent with the table. What lies between the routers R2 and R3 and the remote networks is unknown.
+The entries without a next hop are networks directly connected to R1: 110.70.0.0/16 on m0, 190.17.0.0/16 on m1, and 180.14.0.0/16 on m2. The entries with a next hop are remote networks: 130.4.8.0/24 is reached through 190.17.6.2, a router on the network of m1, and 140.6.12.64/26 through 180.14.2.5, a router on the network of m2. The default router 110.70.4.6 lies on the network of m0. Figure 8 shows a topology consistent with the table. What lies between the routers R2 and R3 and the remote networks is unknown.
 
-![Figure 12. A guessed topology for Example 6.11](../../images/Ch13_Chap06_p27.png)
+![Figure 8. A guessed topology for Example 6.11](../../images/Ch13_Chap06_p27.png)
 
-*Figure 12. A guessed topology for Example 6.11*
+*Figure 8. A guessed topology for Example 6.11*
 
 ### 4.4 Longest Prefix Matching
 
@@ -417,7 +312,7 @@ A destination address may match more than one entry. Kurose's example shows why.
 | 11001000 00010111 00011001 00000000 through 11001000 00010111 00011111 11111111 | 2 |
 | Otherwise | 3 |
 
-*Table 10. Address ranges and link interfaces of Kurose's example*
+*Table 7. Address ranges and link interfaces of Kurose's example*
 
 A table with one entry per address would need more than 4 billion entries. Instead the router matches prefixes, and four entries suffice.
 
@@ -428,7 +323,7 @@ A table with one entry per address would need more than 4 billion entries. Inste
 | 11001000 00010111 00011 | 200.23.24.0/21 | 2 |
 | Otherwise | 0.0.0.0/0 | 3 |
 
-*Table 11. The prefix forwarding table of Kurose's example*
+*Table 8. The prefix forwarding table of Kurose's example*
 
 The destination 11001000 00010111 00010110 10100001 (200.23.22.161) matches only the first entry, so it goes to link 0. The destination 11001000 00010111 00011000 10101010 (200.23.24.170), however, matches both the 24-bit second entry and the 21-bit third entry, because the third prefix covers 200.23.24.0 to 200.23.31.255.
 
@@ -459,7 +354,7 @@ At high link rates the lookup must also be fast. Kurose points out that with a 1
 
 With classful addressing there was one table entry for each site outside an organization, even if the site was subnetted. With classless addressing, which divides the address space into many manageable blocks, the number of entries tends to grow, and so does the time needed to search the table. Address aggregation (Chapter 12) alleviates the problem.
 
-In Figure 13, router R1 is connected to the networks of four organizations, each with 64 addresses, and router R2 is somewhere far from R1. R1 needs a longer table, because each packet must reach the right organization. R2 can have a very small table: every packet with a destination from 140.24.7.0 to 140.24.7.255 leaves through m0, regardless of the organization.
+In Figure 9, router R1 is connected to the networks of four organizations, each with 64 addresses, and router R2 is somewhere far from R1. R1 needs a longer table, because each packet must reach the right organization. R2 can have a very small table: every packet with a destination from 140.24.7.0 to 140.24.7.255 leaves through m0, regardless of the organization.
 
 ```mermaid
 graph LR
@@ -471,7 +366,7 @@ graph LR
     R2 ---|"m1"| I["Somewhere in the Internet"]
 ```
 
-*Figure 13. Address aggregation of four organizations*
+*Figure 9. Address aggregation of four organizations*
 
 | Router | Mask | Network address | Next-hop address | Interface |
 |:--|:--|:--|:--|:--|
@@ -483,7 +378,7 @@ graph LR
 | R2 | /24 | 140.24.7.0 | (none) | m0 |
 | R2 | /0 | 0.0.0.0 | default router | m1 |
 
-*Table 12. The tables of R1 and R2 with aggregation at R2*
+*Table 9. The tables of R1 and R2 with aggregation at R2*
 
 The blocks of the four organizations are aggregated into one larger block, 140.24.7.0/24. Although the idea is similar to subnetting, there is no common site here: the network of each organization is independent. Aggregation can also have several levels. R2 would need a longer table if the organizations had addresses that could not be aggregated into one block.
 
@@ -502,7 +397,7 @@ graph LR
     R2 ---|"m2"| X["To other networks"]
 ```
 
-*Figure 14. Organization 4 separated from the other three organizations*
+*Figure 10. Organization 4 separated from the other three organizations*
 
 | Mask | Network address | Next-hop address | Interface |
 |:--|:--|:--|:--|
@@ -510,7 +405,7 @@ graph LR
 | /24 | 140.24.7.0 | (R1) | m0 |
 | /0 | 0.0.0.0 | default router | m2 |
 
-*Table 13. The table of R2 sorted from the longest mask to the shortest*
+*Table 10. The table of R2 sorted from the longest mask to the shortest*
 
 A packet for 140.24.7.200 arrives at R2. The first mask, /26, gives 140.24.7.192, which matches, so the packet leaves through m1 toward R3 and reaches organization 4. If the table were not sorted with the longest prefix first, the /24 mask would match first and the packet would be sent wrongly to R1. Kurose's Fly-By-Night-ISP and ISPs-R-Us example in Chapter 12 is the same situation at the scale of ISPs.
 
@@ -520,9 +415,9 @@ To solve the problem of gigantic tables, the tables can follow the hierarchy of 
 
 **Example 6.12.** A regional ISP is granted 16,384 addresses starting from 120.14.64.0, that is, 120.14.64.0/18. It divides the block into 4 subblocks of 4,096 addresses (/20), assigns three of them to three local ISPs, and reserves the second for future use.
 
-![Figure 15. Hierarchical routing with ISPs in Example 6.12](../../images/Ch13_Chap06_p30.png)
+![Figure 11. Hierarchical routing with ISPs in Example 6.12](../../images/Ch13_Chap06_p30.png)
 
-*Figure 15. Hierarchical routing with ISPs in Example 6.12*
+*Figure 11. Hierarchical routing with ISPs in Example 6.12*
 
 | Level | Owner | Block | Division |
 |:--|:--|:--|:--|
@@ -533,7 +428,7 @@ To solve the problem of gigantic tables, the tables can follow the hierarchy of 
 | 2 | Local ISP 3 | 120.14.112.0/20 (4,096) | Into 16 small organizations of /24 (256 each) |
 | 3 | Small ISP 1 | 120.14.64.0/23 (512) | Into 128 households of /30 (4 each) |
 
-*Table 14. The levels of the hierarchy in Example 6.12*
+*Table 11. The levels of the hierarchy in Example 6.12*
 
 The first local ISP divides its subblock into 8 smaller blocks, one for each small ISP, so each small ISP has a /23. Each small ISP serves 128 households (H001 to H128), each using four addresses, so each household has a /30 ($`2^{32-30} = 4`$); small ISP 1 serves households from 120.14.64.0/30 to 120.14.65.252/30, and small ISP 8 from 120.14.78.0/30 to 120.14.79.252/30. The second local ISP assigns its 4 blocks of 1,024 addresses (/22) to four large organizations, LOrg01 to LOrg04, from 120.14.96.0/22 to 120.14.108.0/22. The third local ISP assigns its 16 blocks of 256 addresses (/24) to sixteen small organizations, SOrg01 to SOrg16, from 120.14.112.0/24 to 120.14.127.0/24.
 
@@ -553,13 +448,13 @@ To decrease the size of the tables even further, hierarchical routing can be ext
 
 In the 1980s an effort started to make IP behave like a connection-oriented protocol in which routing is replaced by switching. In a connectionless network (the datagram approach), a router forwards a packet based on the destination address in its header. In a connection-oriented network (the virtual-circuit approach of Chapter 10), a switch forwards a packet based on the label attached to it. Forwarding by destination address normally searches the contents of a table, while forwarding by label accesses the table using the label as an index: routing involves searching, and switching involves accessing.
 
-![Figure 16. Forwarding by destination address and forwarding by label](../../images/Ch13_Chap06_p33.png)
+![Figure 12. Forwarding by destination address and forwarding by label](../../images/Ch13_Chap06_p33.png)
 
-*Figure 16. Forwarding by destination address and forwarding by label*
+*Figure 12. Forwarding by destination address and forwarding by label*
 
-**Example 6.13.** At the left of Figure 16, a router forwards by destination address with the longest match algorithm. For each entry it applies the mask to find the destination network address and compares it with the network address of the entry; the entries with masks /32, /31, and so on are not found (NF), until an entry with mask /30 is found (F). The router then passes the next-hop address and the interface number of that entry to ARP. Each comparison costs time, and the number of comparisons grows with the table.
+**Example 6.13.** At the left of Figure 12, a router forwards by destination address with the longest match algorithm. For each entry it applies the mask to find the destination network address and compares it with the network address of the entry; the entries with masks /32, /31, and so on are not found (NF), until an entry with mask /30 is found (F). The router then passes the next-hop address and the interface number of that entry to ARP. Each comparison costs time, and the number of comparisons grows with the table.
 
-**Example 6.14.** At the right of Figure 16, a switch receives a packet with label 0004. It uses the label directly as the index of its switching table: row 0004 says that the packet leaves through interface 2 with the new label 0012. Finding the information in the table is immediate, whatever the size of the table.
+**Example 6.14.** At the right of Figure 12, a switch receives a packet with label 0004. It uses the label directly as the index of its switching table: row 0004 says that the packet leaves through interface 2 with the new label 0012. Finding the information in the table is immediate, whatever the size of the table.
 
 ### 6.2 MPLS
 
@@ -580,7 +475,7 @@ MPLS header = a stack of 32-bit subheaders:
 +------------------------------+-------+---+---------------+
 ```
 
-*Figure 17. An MPLS header added to an IP packet and the format of its subheaders*
+*Figure 13. An MPLS header added to an IP packet and the format of its subheaders*
 
 | Field | Bits | Meaning |
 |:--|:--|:--|
@@ -589,7 +484,7 @@ MPLS header = a stack of 32-bit subheaders:
 | S | 1 | Stack bit; 1 means this is the last subheader in the stack |
 | TTL | 8 | Like the TTL of IP, decremented by each router; the packet is discarded at 0 to prevent loops |
 
-*Table 15. Fields of an MPLS subheader*
+*Table 12. Fields of an MPLS subheader*
 
 A stack of labels allows hierarchical switching, similar to hierarchical routing. A packet with two labels, for example, can use the top label to be switched through the switches outside an organization and the bottom label to reach the destination subnet inside it. MPLS and its use by ISPs are described further in Chapter 21.
 
@@ -603,9 +498,9 @@ A stack of labels allows hierarchical switching, similar to hierarchical routing
 
 So far a router has been a black box that accepts packets on its input ports, consults a table, and sends each packet out of an output port. Opening the box, a router has four components: input ports, output ports, the routing processor, and the switching fabric.
 
-![Figure 18. The four components of a router and the structure of its ports](../../images/Ch13_Chap06_p35.png)
+![Figure 14. The four components of a router and the structure of its ports](../../images/Ch13_Chap06_p35.png)
 
-*Figure 18. The four components of a router and the structure of its ports*
+*Figure 14. The four components of a router and the structure of its ports*
 
 ```mermaid
 flowchart LR
@@ -622,7 +517,7 @@ flowchart LR
     RP["Routing processor<br/>(control plane)"] -.->|"forwarding table"| LK
 ```
 
-*Figure 19. The path of a packet through the components of a router*
+*Figure 15. The path of a packet through the components of a router*
 
 - **Input ports.** An input port terminates an incoming physical link (physical-layer functions), performs the link-layer functions needed to interoperate with the link layer at the other side, and performs the lookup: here the forwarding table is consulted to determine the output port. It also has buffers that hold packets before they cross the switching fabric. Control packets, such as those that carry routing protocol information, are forwarded to the routing processor. The word port here means a physical router interface, which is different from the software ports of Chapter 6.
 - **Switching fabric.** It connects the input ports to the output ports. It is entirely contained in the router, a network inside a network router. Its speed affects the size of the input and output queues and the overall delay of packet delivery.
@@ -659,7 +554,7 @@ a. Switching via memory            b. Switching via a bus          c. Switching 
                                                                       (a crosspoint closes at each +)
 ```
 
-*Figure 20. Three switching techniques*
+*Figure 16. Three switching techniques*
 
 - **Switching via memory.** The earliest routers were traditional computers. An input port signaled the routing processor with an interrupt, the packet was copied into processor memory, the processor looked up the output port and copied the packet to the output port's buffer. If the memory bandwidth allows at most B packets per second to be written into or read from memory, the forwarding throughput must be less than B/2, since each packet is written once and read once. Two packets cannot be forwarded at the same time, even to different outputs, because only one memory read or write can be done at a time over the shared bus. Some modern routers still switch via memory, but the lookup and the storing into memory are done by processing on the input line cards.
 - **Switching via a bus.** An input port transfers a packet directly to the output port over a shared bus, without the routing processor. The input port prepends a switch-internal label that indicates the output port; all output ports receive the packet, but only the one that matches the label keeps it, and removes the label. Only one packet can cross the bus at a time, so the switching speed is limited to the bus speed; in the roundabout analogy, only one car can be in the roundabout at a time. This is often sufficient for routers in small local area and enterprise networks.
@@ -669,17 +564,17 @@ More sophisticated interconnection networks use several stages of switching elem
 
 Forouzan describes two multistage fabrics. A **banyan switch**, named after the banyan tree, is a multistage switch with microswitches at each stage that route a packet according to its output port written as a binary string. For n inputs and n outputs there are log₂ n stages with n/2 microswitches each. The first stage routes the packet according to the highest-order bit of the output port, the second stage according to the second bit, and so on.
 
-![Figure 21. Routing in an 8-by-8 banyan switch](../../images/Ch13_Banyan-Switch.png)
+![Figure 17. Routing in an 8-by-8 banyan switch](../../images/Ch13_Banyan-Switch.png)
 
-*Figure 21. Routing in an 8-by-8 banyan switch*
+*Figure 17. Routing in an 8-by-8 banyan switch*
 
-Figure 21 has eight inputs and eight outputs, so log₂ 8 = 3 stages. In part a, a packet at input 1 must go to output 6, which is 110 in binary: microswitch A-2 routes it by the first bit (1), B-4 by the second bit (1), and C-4 by the third bit (0). In part b, a packet at input 5 must go to output 2, which is 010: A-2 routes it by 0, B-2 by 1, and C-2 by 0. Each microswitch sends the packet to its upper output for bit 0 and its lower output for bit 1.
+Figure 17 has eight inputs and eight outputs, so log₂ 8 = 3 stages. In part a, a packet at input 1 must go to output 6, which is 110 in binary: microswitch A-2 routes it by the first bit (1), B-4 by the second bit (1), and C-4 by the third bit (0). In part b, a packet at input 5 must go to output 2, which is 010: A-2 routes it by 0, B-2 by 1, and C-2 by 0. Each microswitch sends the packet to its upper output for bit 0 and its lower output for bit 1.
 
 A banyan switch can suffer internal collisions even when two packets are not heading for the same output, because their paths may share a microswitch output. Sorting the arriving packets by destination port solves this problem. K. E. Batcher designed a sorting switch placed before the banyan switch, and the combination is called the **Batcher-banyan switch**. A hardware module called a trap is usually added between them; it prevents packets with the same output destination from entering the banyan switch at the same time, so that only one packet for each destination passes at each tick and the others wait for the next tick.
 
-![Figure 22. A Batcher-banyan switch](../../images/Ch13_Batcher-Banyan-Switch.png)
+![Figure 18. A Batcher-banyan switch](../../images/Ch13_Batcher-Banyan-Switch.png)
 
-*Figure 22. A Batcher-banyan switch*
+*Figure 18. A Batcher-banyan switch*
 
 > **[Computer Architecture]** The three switching techniques mirror the interconnects of multiprocessors studied in Computer Architecture. Switching via memory resembles a shared-memory multiprocessor whose throughput is bounded by memory bandwidth, a bus allows one transfer at a time, and a crossbar or a multistage network (such as the banyan network) allows several transfers in parallel at a higher hardware cost.
 
@@ -712,9 +607,9 @@ Time t+1: the fabric chose input 1; input 3 waits
            the light packet L waits behind D although output Y is free
 ```
 
-*Figure 23. HOL blocking in an input-queued switch*
+*Figure 19. HOL blocking in an input-queued switch*
 
-In Figure 23, the dark packets at the heads of input 1 and input 3 are both destined for output X. The fabric transfers the packet of input 1, so the dark packet of input 3 waits. The light packet behind it, destined for output Y, must also wait, even though nothing else wants output Y. Kurose cites a result that, because of HOL blocking, the input queues grow without bound under certain assumptions as soon as the arrival rate on the input links reaches only 58 percent of their capacity.
+In Figure 19, the dark packets at the heads of input 1 and input 3 are both destined for output X. The fabric transfers the packet of input 1, so the dark packet of input 3 waits. The light packet behind it, destined for output Y, must also wait, even though nothing else wants output Y. Kurose cites a result that, because of HOL blocking, the input queues grow without bound under certain assumptions as soon as the arrival rate on the input links reaches only 58 percent of their capacity.
 
 **Output queuing.** Queues can form at the output ports even if $`R_{\text{switch}}`$ is N times $`R_{\text{line}}`$. If packets arriving at all N inputs are destined for the same output, N packets arrive at that output in the time it takes to send one packet on the outgoing link, and they must wait. Then N more packets may arrive while just one is sent, and so on, until the output port's memory is exhausted. When there is no room for an arriving packet, the router either drops the arriving packet, a policy called **drop-tail**, or removes already queued packets to make room. It may also drop or mark a packet before the buffer is full, to signal congestion to the sender; such policies are called active queue management (AQM), and one of the most widely studied is Random Early Detection (RED).
 
@@ -753,7 +648,7 @@ flowchart LR
     S --> D["Departures"]
 ```
 
-*Figure 24. The priority queuing model*
+*Figure 20. The priority queuing model*
 
 With packets 1, 3, and 4 in the high-priority class and packets 2 and 5 in the low-priority class, packet 3 is sent before packet 2 although it arrived later. Packet 4 arrives at 7.5 while packet 2 is being sent and waits until it finishes.
 
@@ -797,7 +692,7 @@ flowchart LR
     S --> D["Departures"]
 ```
 
-*Figure 25. The weighted fair queuing model*
+*Figure 21. The weighted fair queuing model*
 
 | Discipline | Classes | Order of service | Guarantee |
 |:--|:--|:--|:--|
@@ -806,7 +701,7 @@ flowchart LR
 | Round robin | Several | Classes in turn | Equal share for each active class |
 | WFQ | Several, weighted | Classes in turn, by weight | At least $`R \cdot w_i / \sum_j w_j`$ for class i |
 
-*Table 16. Comparison of the packet scheduling disciplines*
+*Table 13. Comparison of the packet scheduling disciplines*
 
 ---
 
@@ -892,7 +787,7 @@ flowchart LR
 
    </details>
 
-5. **Tracing a classless table:** Using Table 8 of Example 6.7, trace the forwarding of packets with destination addresses (a) 180.70.65.210 and (b) 201.4.17.9.
+5. **Tracing a classless table:** Using Table 5 of Example 6.7, trace the forwarding of packets with destination addresses (a) 180.70.65.210 and (b) 201.4.17.9.
 
    <details>
    <summary>Answer</summary>

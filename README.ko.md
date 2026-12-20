@@ -22,7 +22,7 @@
 <br><a name="about-this-repository"></a>
 ## 📝 레포지토리 소개
 
-- `Lecture-Notes/`에는 Computer Networking: A Top-Down Approach의 구성을 따라 장(`Ch##`)으로 배열한 강의 노트가 있고, `Ch23`~`Ch27`은 강의계획에 없는 주제를 보충한 단원입니다.
+- `Lecture-Notes/`에는 Computer Networking: A Top-Down Approach의 구성을 따라 장(`Ch##`)으로 배열한 강의 노트가 있고, `Ch23`~`Ch29`는 강의계획에 없는 주제를 보충한 단원입니다.
 - `Coursework/`에는 텀 프로젝트인 Simple HTTP Server의 코드가 있습니다.
 - 모든 강의 노트는 영어(`.md`)와 한국어(`.ko.md`) 파일이 짝을 이룹니다.
 

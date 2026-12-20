@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../README.ko.md) | [English](README.md) | [한국어](README.ko.md)
 
-> **최종 수정일:** 2026-12-16
+> **최종 수정일:** 2026-12-20
 
 각 부는 Computer Networking: A Top-Down Approach의 같은 번호의 장에 대응합니다.
 
@@ -65,7 +65,7 @@
 
 ## 보충 단원
 
-[진도 표](../Course-Information.ko.md#5-주차별-계획-및-진도)의 어느 주차에도 대응하지 않는 주제를 보충한 단원입니다. 23~26장은 Computer Networking: A Top-Down Approach를 따랐고, 25장의 4G와 5G 부분은 3GPP 기술 규격을, 27장은 IETF의 RFC를 따랐습니다.
+[진도 표](../Course-Information.ko.md#5-주차별-계획-및-진도)의 어느 주차에도 대응하지 않는 주제를 보충한 단원입니다. 23~26장은 Computer Networking: A Top-Down Approach를 따랐고, 25장의 4G와 5G 부분은 3GPP 기술 규격을, 27장은 IETF의 RFC를, 28장은 UC Berkeley CS 168 교재와 데이터 센터 네트워크 논문, IETF의 RFC를, 29장은 IETF의 RFC와 UC Berkeley CS 168 교재를 따랐습니다.
 
 | 단원 | 주제 | 문서 |
 |:-----|:-----|:-----|
@@ -74,3 +74,5 @@
 | [25장 셀룰러 네트워크와 이동성](Ch25_Cellular-Networks-and-Mobility/) | 셀룰러 기술의 세대, 4G LTE의 구조, 베어러와 GTP 터널, 5G NR과 서비스 기반 코어, 이동성 관리의 원리, 간접 라우팅과 직접 라우팅, 모바일 IP, LTE의 접속과 핸드오프, GSM의 호 라우팅 | [강의 노트](Ch25_Cellular-Networks-and-Mobility/Concepts_Lecture.ko.md) |
 | [26장 네트워크 보안](Ch26_Network-Security/) | 암호화의 원리, 메시지 무결성과 전자 서명, 종단점 인증, 전자 메일 보안, TLS, IPsec과 VPN, 터널링, VPN 프로토콜의 비교, 무선 LAN 보안, 방화벽과 침입 탐지 시스템 | [강의 노트](Ch26_Network-Security/Concepts_Lecture.ko.md) |
 | [27장 QUIC과 HTTP/3](Ch27_QUIC-and-HTTP3/) | TCP, TLS, HTTP/2 구조의 한계, 연결 ID와 연결 이전, 1-RTT와 0-RTT 핸드셰이크, 스트림과 흐름 제어, 패킷 번호와 손실 감지, HTTP/3와 QPACK | [강의 노트](Ch27_QUIC-and-HTTP3/Concepts_Lecture.ko.md) |
+| [28장 데이터 센터와 AI 클러스터 네트워크](Ch28_Data-Center-and-AI-Cluster-Networks/) | 이분 대역폭과 과다 구독, Clos와 fat-tree, ECMP, incast와 DCTCP, RDMA와 RoCEv2, PFC, 집합 통신과 ring AllReduce | [강의 노트](Ch28_Data-Center-and-AI-Cluster-Networks/Concepts_Lecture.ko.md) |
+| [29장 TLS 1.3과 인터넷 라우팅 보안](Ch29_TLS-1.3-and-Internet-Routing-Security/) | TLS 1.3(AEAD, 1-RTT 핸드셰이크, HKDF 키 스케줄, 순방향 비밀성), Certificate Transparency와 Merkle 포함 증명, BGP 접두사 하이재킹, RPKI와 경로 출발지 검증, BGPsec과 ASPA | [강의 노트](Ch29_TLS-1.3-and-Internet-Routing-Security/Concepts_Lecture.ko.md) |

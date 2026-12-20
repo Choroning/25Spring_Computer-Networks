@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-11-27
+> **최종 수정일:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 7; TCP/IP Protocol Suite, Forouzan, Ch 3
 
@@ -71,6 +71,7 @@
 - [개념 적용](#개념-적용)
 - [요약](#요약)
 - [점검 문제](#점검-문제)
+- [참고 문헌](#참고-문헌)
 
 ---
 
@@ -257,8 +258,12 @@ M = 8이고 송신자 1의 코드가 (1, 1, 1, −1, 1, −1, −1, −1), 송�
 | 802.11g | 2.4 GHz | 최대 54 Mbps |
 | 802.11n | 2.4 GHz와 5 GHz | 최대 450 Mbps |
 | 802.11ac | 5 GHz | 최대 1300 Mbps |
+| 802.11ax (Wi-Fi 6) | 2.4 GHz, 5 GHz, 6 GHz (Wi-Fi 6E) | 802.11ac보다 높은 전송률과 밀집 환경의 성능 |
+| 802.11be (Wi-Fi 7) | 2.4 GHz, 5 GHz, 6 GHz | 최대 처리량 30 Gbps 이상 |
 
 *표 3. IEEE 802.11 표준의 요약*
+
+> **보충:** **Wi-Fi 4\~7.** Wi-Fi Alliance는 2018년부터 802.11n, 802.11ac, 802.11ax를 지원하는 장치를 각각 Wi-Fi 4, Wi-Fi 5, Wi-Fi 6이라고 부르며 [1], Wi-Fi 7은 802.11be에 기반한다 [2]. Wi-Fi 6은 OFDMA로 채널을 나누어 써서 네트워크의 효율을 높이고 [3], Wi-Fi 6E는 2.4 GHz와 5 GHz에 더해 6 GHz 대역을 Wi-Fi에 열었다 [2]. Wi-Fi 7은 6 GHz 대역에서 Wi-Fi 6의 두 배 폭인 320 MHz 채널, Wi-Fi 6의 1024 QAM보다 20% 높은 전송률을 내는 4K QAM, 여러 주파수 대역의 채널을 묶어 동시에 보내는 다중 링크 동작(multi-link operation)을 더했다 [2], [3]. IEEE 802.11be는 최대 처리량 30 Gbps 이상을 지원하며 2024년 9월에 최종 승인되었다 [4].
 
 여러 802.11 표준에는 공통점이 있다.
 
@@ -956,7 +961,7 @@ IEEE가 표준화한 두 번째 개인 영역 네트워크는 **Zigbee**라고 �
 | 무선 링크의 특성 | 경로 손실, 다른 신호원의 간섭, 다중 경로 전파 때문에 비트 오류가 흔하고, 숨은 단말과 페이딩 때문에 충돌을 감지하기 어렵다. |
 | SNR과 BER | SNR이 높을수록 BER이 낮고, 같은 SNR에서는 빠른 변조일수록 BER이 높으므로, 채널에 맞추어 변조를 고른다. |
 | CDMA | 송신자마다 직교하는 코드를 곱해 보내고, 수신자는 그 코드와의 내적으로 원하는 송신자의 비트를 복원한다. |
-| 802.11 표준 | b, a, g, n, ac는 2.4 GHz나 5 GHz에서 최대 11\~1300 Mbps를 내며, 모두 CSMA/CA와 같은 프레임 구조를 쓰고 하위 호환된다. |
+| 802.11 표준 | b, a, g, n, ac는 2.4 GHz나 5 GHz에서 최대 11\~1300 Mbps를 내고, ax(Wi-Fi 6)와 be(Wi-Fi 7)는 6 GHz 대역까지 쓰며, 모두 CSMA/CA와 같은 프레임 구조를 쓰고 하위 호환된다. |
 | BSS와 ESS | BSS는 스테이션과 선택적인 AP로 이루어진 기본 단위이고, ESS는 AP를 가진 여러 BSS를 분배 시스템으로 연결한 것이다. |
 | 연결 | 장치는 비컨을 듣는 수동 스캐닝이나 프로브를 보내는 능동 스캐닝으로 AP를 찾고, 연결 요청과 응답을 주고받은 뒤 DHCP로 주소를 얻는다. |
 | CSMA/CA | 충돌을 감지할 수 없으므로 DIFS, 멈추는 백오프 카운터, 선택적인 RTS/CTS로 충돌을 피하고, 링크 계층 ACK로 성공을 확인한다. |
@@ -1047,3 +1052,14 @@ IEEE가 표준화한 두 번째 개인 영역 네트워크는 **Zigbee**라고 �
    서로 겹치지 않는 유일한 세 채널 조합인 채널 1, 6, 11을 세 AP에 배정하고 AP들을 스위치로 연결한다. 세 AP가 서로 간섭하지 않고 각각 최대 11 Mbps로 동작하므로 최대 총 전송 속도는 3 × 11 = 33 Mbps이다.
 
    </details>
+
+---
+
+<br>
+
+## 참고 문헌
+
+1. Wi-Fi Alliance, "Wi-Fi Alliance® introduces Wi-Fi 6," Oct. 3, 2018. [Online]. Available: https://www.wi-fi.org/news-events/newsroom/wi-fi-alliance-introduces-wi-fi-6
+2. Wi-Fi Alliance, "Wi-Fi 7: Advanced connectivity for the next generation," The Beacon, Oct. 31, 2023. [Online]. Available: https://www.wi-fi.org/beacon/the-beacon/wi-fi-7-advanced-connectivity-for-the-next-generation
+3. Wi-Fi Alliance, "Wi-Fi (MAC/PHY)." Accessed: Dec. 20, 2026. [Online]. Available: https://www.wi-fi.org/wi-fi-macphy
+4. IEEE 802.11 Working Group, "Task Group BE (EHT) Group Information Update." Accessed: Dec. 20, 2026. [Online]. Available: https://www.ieee802.org/11/Reports/tgbe_update.htm

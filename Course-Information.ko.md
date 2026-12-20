@@ -2,7 +2,7 @@
 
 [레포지토리 안내](README.ko.md) | [English](Course-Information.md) | [한국어](Course-Information.ko.md)
 
-> **최종 수정일:** 2026-12-16
+> **최종 수정일:** 2026-12-20
 
 ## 목차
 
@@ -90,7 +90,7 @@
 | 15주차 | 6/9, 6/10 | SNMP/HTTP/WWW | 기말고사, 종강 |
 | 16주차 | 6/16, 6/17 | 기말고사 | - |
 
-`Ch23`~`Ch27`은 강의계획서에 없는 주제를 보충한 단원이므로, 위 진도 표의 어느 주차에도 대응하지 않습니다.
+`Ch23`~`Ch29`는 강의계획서에 없는 주제를 보충한 단원이므로, 위 진도 표의 어느 주차에도 대응하지 않습니다.
 
 ---
 
@@ -103,4 +103,4 @@
 | 교재 | B. A. Forouzan, *TCP/IP Protocol Suite*, 4th ed. New York, NY, USA: McGraw-Hill, 2010. |
 | 주 참고 도서 | J. F. Kurose and K. W. Ross, *Computer Networking: A Top-Down Approach*, 7th ed. Hoboken, NJ, USA: Pearson, 2017. |
 | 강의자료 | 교수자가 제공한 장별 슬라이드와 필기본, 학생 발표 자료 |
-| 보충 단원 참고 자료 | 3GPP TS 23.401(E-UTRAN 접속을 위한 GPRS 개선), 3GPP TS 23.501(5G 시스템 구조), RFC 9000(QUIC), RFC 9114(HTTP/3) |
+| 보충 단원 참고 자료 | 3GPP TS 23.401(E-UTRAN 접속을 위한 GPRS 개선), 3GPP TS 23.501(5G 시스템 구조), RFC 9000(QUIC), RFC 9114(HTTP/3), UC Berkeley CS 168 교재(데이터 센터, 집합 통신, TLS, BGP), Al-Fares 외의 fat-tree 논문(SIGCOMM 2008), RFC 2992(ECMP), DCTCP 논문(SIGCOMM 2010)과 RFC 8257, Guo 외의 RDMA 논문(SIGCOMM 2016), Gangidi 외의 RoCE 논문(SIGCOMM 2024), IEEE 802.1Qbb(PFC), UEC Specification 1.0, RFC 8446과 RFC 9846(TLS 1.3), RFC 5116(AEAD), RFC 9162(Certificate Transparency 2.0), RIPE NCC의 YouTube 하이재킹 사례 연구, RFC 7454, RFC 6811(경로 출발지 검증), RFC 8205(BGPsec), ASPA 검증 인터넷 초안 |

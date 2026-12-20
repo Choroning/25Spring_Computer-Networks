@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-11-18
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 1; TCP/IP Protocol Suite, Forouzan, Ch 1, 3, 4
 
@@ -268,7 +268,7 @@ To use the Internet, an end system must first be physically connected to a netwo
 
 *Figure 5. Access networks*
 
-In Figure 5, the thick blue lines are access networks. End systems in homes, enterprises, and mobile settings are each connected through an access network to the first router they need to reach other neighborhoods. Depending on the setting in which they are used, access networks are divided into home access (DSL, cable, FTTH, dial-up, satellite), local access in the enterprise and the home (Ethernet, Wi-Fi), and wide-area wireless access (3G, LTE).
+In Figure 5, the thick blue lines are access networks. End systems in homes, enterprises, and mobile settings are each connected through an access network to the first router they need to reach other neighborhoods. Depending on the setting in which they are used, access networks are divided into home access (DSL, cable, FTTH, dial-up, satellite), local access in the enterprise and the home (Ethernet, Wi-Fi), and wide-area wireless access (3G, LTE, 5G).
 
 The access network used by mobile terminals is called a **radio access network**. A mobile terminal communicates wirelessly with a nearby base station, and base stations are connected to each other by a wired network. In a radio access network, therefore, the wireless part is only the first segment between the terminal and the base station, and the part from the base station to the core is wired.
 
@@ -386,7 +386,7 @@ The traditional cable TV network in Figure 11 used coaxial cable from end to end
 
 The second generation of cable networks combines optical fiber and coaxial cable and is therefore called **HFC (hybrid fiber-coax)** (Figure 12). Fiber connects the head end to neighborhood-level **fiber nodes**, and coaxial cable runs from each fiber node through the neighborhood to the individual homes. A fiber node typically serves 500 to 5000 homes. One reason for moving from the traditional structure to HFC was to make the cable network bidirectional.
 
-Cable Internet access requires a **cable modem (CM)**. The cable modem is usually an external device connected to the home PC through an Ethernet port. At the head end, the **CMTS (cable modem termination system)** plays a role similar to the DSLAM of DSL, turning the analog signals sent by the cable modems of many homes back into digital format. Cable modems divide the HFC network into a downstream and an upstream channel, and as with DSL the access is typically asymmetric, with a higher rate allocated to the downstream channel. According to Kurose, the DOCSIS 2.0 standard defines downstream rates up to 42.8 Mbps and upstream rates up to 30.7 Mbps.
+Cable Internet access requires a **cable modem (CM)**. The cable modem is usually an external device connected to the home PC through an Ethernet port. At the head end, the **CMTS (cable modem termination system)** plays a role similar to the DSLAM of DSL, turning the analog signals sent by the cable modems of many homes back into digital format. Cable modems divide the HFC network into a downstream and an upstream channel, and as with DSL the access is typically asymmetric, with a higher rate allocated to the downstream channel. According to Kurose, the DOCSIS 2.0 standard defines downstream rates up to 42.8 Mbps and upstream rates up to 30.7 Mbps. Later DOCSIS 3.1 cable modems support capacities up to 5 Gbps downstream and 1.5 Gbps upstream, and DOCSIS 4.0 cable modems up to 10 Gbps downstream and 6 Gbps upstream [2].
 
 ![Figure 13. Bandwidth division of cable](../../images/Ch01_Chap03_p40.png)
 
@@ -448,13 +448,13 @@ On corporate and university campuses, and increasingly in homes, a **local area 
 
 As Figure 16 shows, Ethernet users connect to an Ethernet switch with twisted-pair copper wire, and the Ethernet switch, or a network of switches, connects through an institutional router to the larger Internet. Users typically have 100 Mbps or 1 Gbps access to the Ethernet switch, and servers have 1 Gbps or 10 Gbps access. Chapter 20 covers Ethernet and switches.
 
-Devices such as laptops, smartphones, and tablets increasingly access the Internet wirelessly. In a **wireless LAN**, wireless users exchange packets with an **access point (AP)** connected to the enterprise network, and the access point is usually connected to the wired Internet through wired Ethernet. A wireless LAN user must be within a few tens of meters of the access point. Wireless LANs based on IEEE 802.11 technology are commonly called **Wi-Fi**, which today provides a shared transmission rate of more than 100 Mbps. Chapter 22 covers wireless LANs.
+Devices such as laptops, smartphones, and tablets increasingly access the Internet wirelessly. In a **wireless LAN**, wireless users exchange packets with an **access point (AP)** connected to the enterprise network, and the access point is usually connected to the wired Internet through wired Ethernet. A wireless LAN user must be within a few tens of meters of the access point. Wireless LANs based on IEEE 802.11 technology are commonly called **Wi-Fi**, and the textbook gives a shared transmission rate of more than 100 Mbps. Wi-Fi 6, introduced in 2018, operates in the 2.4 GHz and 5 GHz bands, Wi-Fi 6E extends it to the 6 GHz band, and Wi-Fi 7 uses 320 MHz channels in the 6 GHz band to provide twice the throughput of Wi-Fi 6, enabling multigigabit speeds [3]. IEEE 802.11be, on which Wi-Fi 7 is based, supports a maximum throughput of at least 30 Gbps and received final approval in September 2024 [4]. Chapter 22 covers wireless LANs.
 
 Ethernet and Wi-Fi were first deployed in enterprises but are now common components of home networks. A typical home network consists of a roaming laptop and a wired PC, a base station (wireless access point) that communicates with the wireless devices, a cable modem or DSL modem that provides broadband access, and a router that connects the base station and the wired PC to the cable modem.
 
 ### 4.6 Wide-Area Wireless Access
 
-Devices such as smartphones use the wireless infrastructure built for cellular telephony to send and receive packets through base stations operated by the cellular network provider. Whereas a Wi-Fi user must be within a few tens of meters of an access point, a cellular user need only be within a few tens of kilometers of a base station. Third-generation (3G) wireless provides packet-switched wide-area wireless Internet access at more than 1 Mbps, and the fourth-generation technology LTE (Long-Term Evolution) can achieve more than 10 Mbps.
+Devices such as smartphones use the wireless infrastructure built for cellular telephony to send and receive packets through base stations operated by the cellular network provider. Whereas a Wi-Fi user must be within a few tens of meters of an access point, a cellular user need only be within a few tens of kilometers of a base station. Third-generation (3G) wireless provides packet-switched wide-area wireless Internet access at more than 1 Mbps, and the fourth-generation technology LTE (Long-Term Evolution) can achieve more than 10 Mbps. For the fifth generation (5G), the ITU set as minimum requirements of IMT-2020 a downlink peak data rate of 20 Gbit/s and an uplink peak data rate of 10 Gbit/s, and as targets for the user experienced data rate in dense urban areas 100 Mbit/s downlink and 50 Mbit/s uplink [5].
 
 Wi-Fi and cellular differ in who owns the access network and in its range. Wi-Fi reaches the Internet through an access point installed by a household or an institution and the wired network of that institution, whereas a cellular terminal reaches the Internet through the mobile network of the cellular operator. The cellular operator sells Internet access as a data plan because in this case the mobile network is the access ISP. Chapter 25 covers the structure of cellular networks.
 
@@ -464,11 +464,11 @@ Wi-Fi and cellular differ in who owns the access network and in its range. Wi-Fi
 |:-----|:-----|:-----|:-----|
 | Dial-up (56K modem) | Telephone line (twisted pair) | Dedicated | 56 kbps down, 33.6 kbps up |
 | ADSL | Telephone line (twisted pair) | Dedicated local loop, aggregated at the DSLAM | Theoretical 13.4 Mbps down and 1.44 Mbps up, actual 0.5-8 Mbps down |
-| Cable (HFC) | Fiber and coaxial cable | Shared by neighborhood | DOCSIS 2.0: 42.8 Mbps down, 30.7 Mbps up |
+| Cable (HFC) | Fiber and coaxial cable | Shared by neighborhood | DOCSIS 2.0: 42.8 Mbps down, 30.7 Mbps up; DOCSIS 4.0: up to 10 Gbps down, 6 Gbps up |
 | FTTH (PON) | Optical fiber | Shared per splitter | Gigabits per second possible |
 | Ethernet | Twisted pair | Dedicated switch port | 100 Mbps, 1 Gbps, 10 Gbps |
-| Wi-Fi (802.11) | Wireless (tens of m) | Shared | More than 100 Mbps |
-| 3G, LTE | Wireless (tens of km) | Shared | 3G more than 1 Mbps, LTE more than 10 Mbps |
+| Wi-Fi (802.11) | Wireless (tens of m) | Shared | More than 100 Mbps in the textbook, multigigabit for Wi-Fi 7 |
+| 3G, LTE, 5G | Wireless (tens of km) | Shared | 3G more than 1 Mbps, LTE more than 10 Mbps, 5G downlink peak 20 Gbit/s (IMT-2020 requirement) |
 
 *Table 7. Comparison of the main access technologies*
 
@@ -962,7 +962,7 @@ In a bandwidth-flooding attack, if the server's access rate is $R$ bps, the atta
 | Internet | A network of networks made of end systems, communication links, packet switches, and ISPs, and an infrastructure that provides services to distributed applications through the socket interface. |
 | Protocol | Defines the format and order of messages and the actions taken on sending, receiving, and other events; its key elements are syntax, semantics, and timing. |
 | Standard | Guarantees interoperability; Internet standards are published by the IETF as RFCs and classified by maturity level and requirement level. |
-| Access network | Connects end systems to the edge router; examples are dial-up, DSL, cable (HFC), FTTH, Ethernet, Wi-Fi, 3G, and LTE. |
+| Access network | Connects end systems to the edge router; examples are dial-up, DSL, cable (HFC), FTTH, Ethernet, Wi-Fi, 3G, LTE, and 5G. |
 | ADSL | Divides the local loop into voice, upstream, and downstream channels for asymmetric transmission, with theoretical rates of 1.44 Mbps upstream and 13.4 Mbps downstream. |
 | Cable access | Divides the 5-750 MHz band into upstream, video, and downstream bands, and the upstream and downstream channels are shared by subscribers. |
 | Physical media | Divided into guided media such as twisted pair, coaxial cable, and fiber, and unguided media such as terrestrial radio and satellite. |
@@ -1059,3 +1059,7 @@ In a bandwidth-flooding attack, if the server's access rate is $R$ bps, the atta
 ## References
 
 1. R. Housley, D. Crocker, and E. Burger, "Reducing the Standards Track to Two Maturity Levels," RFC 6410, Oct. 2011. [Online]. Available: https://www.rfc-editor.org/rfc/rfc6410
+2. CableLabs, "DOCSIS 4.0 Technology." Accessed: Dec. 20, 2026. [Online]. Available: https://www.cablelabs.com/technologies/docsis-4-0-technology
+3. Wi-Fi Alliance, "Wi-Fi (MAC/PHY)." Accessed: Dec. 20, 2026. [Online]. Available: https://www.wi-fi.org/wi-fi-macphy
+4. IEEE 802.11 Working Group, "Task Group BE (EHT) Group Information Update." Accessed: Dec. 20, 2026. [Online]. Available: https://www.ieee802.org/11/Reports/tgbe_update.htm
+5. ITU-R, "Minimum requirements related to technical performance for IMT-2020 radio interface(s)," Report ITU-R M.2410-0, Nov. 2017. [Online]. Available: https://www.itu.int/dms_pub/itu-r/opb/rep/R-REP-M.2410-2017-PDF-E.pdf

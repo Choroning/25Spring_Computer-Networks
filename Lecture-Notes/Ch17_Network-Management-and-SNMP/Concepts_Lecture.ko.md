@@ -2,7 +2,7 @@
 
 [레포지토리 안내](../../README.ko.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **최종 수정일:** 2026-12-16
+> **최종 수정일:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 24
 
@@ -292,33 +292,9 @@ SMI는 네트워크로 전송할 자료를 부호화하기 위해 또 다른 표
 
 *표 3. 자료형의 태그*
 
-다음은 교재가 보이는 부호화의 예이다. 교재는 정수의 길이를 표 2의 크기(4바이트)로 둔다.
+교재는 정수의 길이를 표 2의 크기(4바이트)로 두므로, INTEGER 14는 태그 02, 길이 04, 값 00 00 00 0E로 부호화한다. OCTET STRING "HI"는 태그 04, 길이 02, 값 48 49("H"와 "I"의 ASCII 코드)이다. 같은 방식으로 교재는 객체 식별자 1.3.6.1(iso.org.dod.internet)을 06 04 01 03 06 01로, IPAddress 131.21.14.8을 40 04 83 15 0E 08로 부호화한다.
 
-```text
-INTEGER 14
-  02          04          00 00 00 0E
-  Tag         Length      Value (14)
-  (integer)   (4 bytes)
-
-OCTET STRING "HI"
-  04          02          48          49
-  Tag         Length      Value (H)   Value (I)
-  (string)    (2 bytes)
-
-ObjectIdentifier 1.3.6.1 (iso.org.dod.internet)
-  06          04          01  03  06  01
-  Tag         Length      Value (1, 3, 6, 1)
-  (ObjectId)  (4 bytes)
-
-IPAddress 131.21.14.8
-  40          04          83  15  0E  08
-  Tag         Length      Value (131, 21, 14, 8)
-  (IPAddress) (4 bytes)
-```
-
-*그림 6. BER 부호화의 예*
-
-> **참고:** Forouzan은 TLV 구조를 단순하게 보이려고 모든 INTEGER에 4바이트 값을 주고 OID의 각 성분을 1바이트로 쓴다. BER 표준은 두 가지 세부 규칙에서 이와 다르다. INTEGER는 가능한 가장 적은 바이트로 부호화하므로 INTEGER 14는 02 01 0E이다[1]. OID의 처음 두 성분 X와 Y는 값이 40X + Y인 하위 식별자 하나로 합치므로, 40 × 1 + 3 = 43 = 0x2B에 따라 1.3.6.1은 06 03 2B 06 01이다[1]. 실제 장비가 부호화한 메시지는 이 규칙을 따르므로 여기와 5.4절에 실린 Forouzan의 예와 바이트가 다르다. 예를 들어 그림 9의 변수 1.3.6.1.2.1.7.1.0은 06 08 2B 06 01 02 01 07 01 00으로 부호화한다.
+> **참고:** Forouzan은 TLV 구조를 단순하게 보이려고 모든 INTEGER에 4바이트 값을 주고 OID의 각 성분을 1바이트로 쓴다. BER 표준은 두 가지 세부 규칙에서 이와 다르다. INTEGER는 가능한 가장 적은 바이트로 부호화하므로 INTEGER 14는 02 01 0E이다[1]. OID의 처음 두 성분 X와 Y는 값이 40X + Y인 하위 식별자 하나로 합치므로, 40 × 1 + 3 = 43 = 0x2B에 따라 1.3.6.1은 06 03 2B 06 01이다[1]. 실제 장비가 부호화한 메시지는 이 규칙을 따르므로 여기와 5.4절에 실린 Forouzan의 예와 바이트가 다르다. 예를 들어 그림 8의 변수 1.3.6.1.2.1.7.1.0은 06 08 2B 06 01 02 01 07 01 00으로 부호화한다.
 
 ---
 
@@ -363,7 +339,7 @@ udp (1.3.6.1.2.1.7)
                  └── 2  udpLocalPort
 ```
 
-*그림 7. MIB의 udp 그룹*
+*그림 6. MIB의 udp 그룹*
 
 단순 변수에 접근하려면 그룹의 식별자(1.3.6.1.2.1.7) 뒤에 변수의 식별자를 붙인다.
 
@@ -470,7 +446,7 @@ SNMP의 메시지를 일반적으로 **PDU(protocol data unit)** 라 한다. SNM
                                    |<-------------- VarBind list ------------->|
 ```
 
-*그림 8. SNMP PDU의 형식*
+*그림 7. SNMP PDU의 형식*
 
 - **PDU type:** PDU의 종류이다(표 7).
 - **Request ID:** 관리자가 요청 PDU에 쓰고 에이전트가 응답에 그대로 되풀이하는 순서 번호이다. 요청과 응답을 짝짓는 데 쓴다.
@@ -504,7 +480,7 @@ GetBulkRequest는 두 필드가 다르다. 요청 PDU에서는 비어 있는 err
 
 *표 8. 오류 상태의 종류*
 
-> **참고:** Kurose와 Ross의 PDU 형식 그림은 Get과 Set 계열 PDU(PDU type 0\~3)의 헤더를 요청 ID, 오류 상태(0\~5), 오류 인덱스로 보이고, 트랩 PDU(PDU type 4)의 헤더를 기업(enterprise), 에이전트 주소, 트랩 유형(0\~7), 특정 코드, 타임스탬프로 따로 보인다. 그 뒤에 이름과 값의 쌍이 이어지는 구조는 같다. 이 트랩 형식은 SNMPv1의 Trap에 해당하며, SNMPv2 Trap은 그림 8과 같은 형식을 쓴다.
+> **참고:** Kurose와 Ross의 PDU 형식 그림은 Get과 Set 계열 PDU(PDU type 0\~3)의 헤더를 요청 ID, 오류 상태(0\~5), 오류 인덱스로 보이고, 트랩 PDU(PDU type 4)의 헤더를 기업(enterprise), 에이전트 주소, 트랩 유형(0\~7), 특정 코드, 타임스탬프로 따로 보인다. 그 뒤에 이름과 값의 쌍이 이어지는 구조는 같다. 이 트랩 형식은 SNMPv1의 Trap에 해당하며, SNMPv2 Trap은 그림 7과 같은 형식을 쓴다.
 
 ### 5.4 SNMP 메시지
 
@@ -540,7 +516,7 @@ Message                   30 6D                    Sequence (109 bytes)
           Value           05 00
 ```
 
-*그림 9. 받은 UDP 데이터그램 수를 묻는 GetRequest PDU를 담은 SNMPv3 메시지의 부호화*
+*그림 8. 받은 UDP 데이터그램 수를 묻는 GetRequest PDU를 담은 SNMPv3 메시지의 부호화*
 
 VarBind 목록에는 VarBind가 하나만 있다. 변수는 형 06, 길이 09이고 값은 형 05(NULL), 길이 00이다. VarBind 전체는 길이 0D(13)의 sequence이고, VarBind 목록도 길이 0F(15)의 sequence이다. GetRequest PDU의 길이는 1D(29)이다. PDU 자체도 sequence와 같은 구조이지만 태그는 16진수 A0이다. 이 PDU는 47바이트 길이의 ScopePDU sequence(30 2F)에 들어가며, ScopePDU에는 14바이트의 contextEngine과 2바이트의 contextName이 PDU 앞에 온다. 보안 매개변수가 40바이트라 하면, 메시지 sequence는 Version(3바이트), GlobalData sequence(15바이트), SecurityParameters sequence(42바이트), ScopePDU sequence(49바이트)를 담아 내용이 109바이트(6D)이고, 메시지 전체는 태그와 길이를 더해 111바이트이다.
 
@@ -562,7 +538,7 @@ sequenceDiagram
     A->>M: Trap (출발지 임시 포트 61150, 목적지 162)
 ```
 
-*그림 10. SNMP의 포트 번호*
+*그림 9. SNMP의 포트 번호*
 
 SNMP의 클라이언트 서버 메커니즘은 다른 프로토콜과 다르다. 클라이언트와 서버가 모두 잘 알려진 포트를 쓰고, 둘 다 끝없이 실행된다. 요청 메시지는 관리자(클라이언트)가 시작하지만 Trap 메시지는 에이전트(서버)가 시작하기 때문이다.
 

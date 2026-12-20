@@ -2,7 +2,7 @@
 
 [Repository Guide](../../README.md) | [English](Concepts_Lecture.md) | [한국어](Concepts_Lecture.ko.md)
 
-> **Last Updated:** 2026-12-16
+> **Last Updated:** 2026-12-20
 >
 > Computer Networking: A Top-Down Approach, Kurose and Ross, Ch 5; TCP/IP Protocol Suite, Forouzan, Ch 24
 
@@ -292,33 +292,9 @@ To encode data to be transmitted over the network, SMI uses another standard, BE
 
 *Table 3. Tags of data types*
 
-The following are encoding examples given by the textbook, which takes the length of an integer to be its size in Table 2 (4 bytes).
+The textbook takes the length of an integer to be its size in Table 2 (4 bytes), so INTEGER 14 is encoded as tag 02, length 04, and value 00 00 00 0E. The OCTET STRING "HI" is tag 04, length 02, and value 48 49 (the ASCII codes of "H" and "I"). In the same way the textbook encodes the object identifier 1.3.6.1 (iso.org.dod.internet) as 06 04 01 03 06 01 and the IPAddress 131.21.14.8 as 40 04 83 15 0E 08.
 
-```text
-INTEGER 14
-  02          04          00 00 00 0E
-  Tag         Length      Value (14)
-  (integer)   (4 bytes)
-
-OCTET STRING "HI"
-  04          02          48          49
-  Tag         Length      Value (H)   Value (I)
-  (string)    (2 bytes)
-
-ObjectIdentifier 1.3.6.1 (iso.org.dod.internet)
-  06          04          01  03  06  01
-  Tag         Length      Value (1, 3, 6, 1)
-  (ObjectId)  (4 bytes)
-
-IPAddress 131.21.14.8
-  40          04          83  15  0E  08
-  Tag         Length      Value (131, 21, 14, 8)
-  (IPAddress) (4 bytes)
-```
-
-*Figure 6. Examples of BER encoding*
-
-> **Note:** To show the TLV structure simply, Forouzan gives every INTEGER a 4-byte value and writes each OID component as one byte. The BER standard differs in two details. An INTEGER is encoded in the smallest possible number of bytes, so INTEGER 14 is 02 01 0E[1]. The first two OID components X and Y are packed into a single subidentifier with the value 40X + Y, so 1.3.6.1 is 06 03 2B 06 01, because 40 × 1 + 3 = 43 = 0x2B[1]. Messages encoded by real devices follow these rules, so their bytes differ from Forouzan's examples here and in Section 5.4; for example, the variable 1.3.6.1.2.1.7.1.0 of Figure 9 is encoded as 06 08 2B 06 01 02 01 07 01 00.
+> **Note:** To show the TLV structure simply, Forouzan gives every INTEGER a 4-byte value and writes each OID component as one byte. The BER standard differs in two details. An INTEGER is encoded in the smallest possible number of bytes, so INTEGER 14 is 02 01 0E[1]. The first two OID components X and Y are packed into a single subidentifier with the value 40X + Y, so 1.3.6.1 is 06 03 2B 06 01, because 40 × 1 + 3 = 43 = 0x2B[1]. Messages encoded by real devices follow these rules, so their bytes differ from Forouzan's examples here and in Section 5.4; for example, the variable 1.3.6.1.2.1.7.1.0 of Figure 8 is encoded as 06 08 2B 06 01 02 01 07 01 00.
 
 ---
 
@@ -363,7 +339,7 @@ udp (1.3.6.1.2.1.7)
                  └── 2  udpLocalPort
 ```
 
-*Figure 7. The udp group of the MIB*
+*Figure 6. The udp group of the MIB*
 
 To access a simple variable, the identifier of the variable is appended to the identifier of the group (1.3.6.1.2.1.7).
 
@@ -470,7 +446,7 @@ SNMP messages are known generically as **PDUs (protocol data units)**. SNMPv2 de
                                    |<-------------- VarBind list ------------->|
 ```
 
-*Figure 8. Format of an SNMP PDU*
+*Figure 7. Format of an SNMP PDU*
 
 - **PDU type:** The type of the PDU (Table 7).
 - **Request ID:** A sequence number used by the manager in a request PDU and repeated by the agent in the response. It is used to match a request to a response.
@@ -504,7 +480,7 @@ GetBulkRequest differs in two fields. In place of the error status field, which 
 
 *Table 8. Types of error status*
 
-> **Note:** The PDU format figure of Kurose and Ross shows the header of Get and Set PDUs (PDU type 0-3) as request ID, error status (0-5), and error index, and shows separately the header of the trap PDU (PDU type 4) as enterprise, agent address, trap type (0-7), specific code, and time stamp. Both are followed by name-value pairs. This trap format corresponds to the SNMPv1 Trap; the SNMPv2 Trap uses the format of Figure 8.
+> **Note:** The PDU format figure of Kurose and Ross shows the header of Get and Set PDUs (PDU type 0-3) as request ID, error status (0-5), and error index, and shows separately the header of the trap PDU (PDU type 4) as enterprise, agent address, trap type (0-7), specific code, and time stamp. Both are followed by name-value pairs. This trap format corresponds to the SNMPv1 Trap; the SNMPv2 Trap uses the format of Figure 7.
 
 ### 5.4 SNMP Messages
 
@@ -540,7 +516,7 @@ Message                   30 6D                    Sequence (109 bytes)
           Value           05 00
 ```
 
-*Figure 9. Encoding of an SNMPv3 message carrying a GetRequest PDU for the number of UDP datagrams received*
+*Figure 8. Encoding of an SNMPv3 message carrying a GetRequest PDU for the number of UDP datagrams received*
 
 The VarBind list has only one VarBind. The variable is of type 06 and length 09, and the value is of type 05 (NULL) and length 00. The whole VarBind is a sequence of length 0D (13), and the VarBind list is also a sequence, of length 0F (15). The GetRequest PDU has length 1D (29). The PDU itself is like a sequence, but its tag is A0 in hexadecimal. This PDU is placed in the ScopePDU sequence (30 2F) of 47 bytes, where a 14-byte contextEngine and a 2-byte contextName precede the PDU. If the security parameters are assumed to be 40 bytes, the message sequence contains the Version (3 bytes), the GlobalData sequence (15 bytes), the SecurityParameters sequence (42 bytes), and the ScopePDU sequence (49 bytes), for contents of 109 bytes (6D), and the whole message, with its tag and length, is 111 bytes.
 
@@ -562,7 +538,7 @@ sequenceDiagram
     A->>M: Trap (source ephemeral port 61150, destination 162)
 ```
 
-*Figure 10. Port numbers in SNMP*
+*Figure 9. Port numbers in SNMP*
 
 The client-server mechanism of SNMP differs from that of other protocols. Both the client and the server use well-known ports, and both run indefinitely, because request messages are initiated by the manager (client) but Trap messages are initiated by the agent (server).
 
